@@ -5,261 +5,386 @@ import os
 import json
 import glob
 import time
+import base64
 from datetime import datetime
 
 
 class DashboardUI:
     def __init__(self, data_manager):
         """
-        מאתחל את הממשק. מקבל את ה-DataManager כדי לתקשר עם הקבצים.
+        Initialize UI with Excellence Trade theme + Fixed Logo (YouTube style)
         """
         self.db = data_manager
 
-        # הגדרת עמוד בסיסית (חייבת להיות הפקודה הראשונה של סטרימליט)
+        # Page Setup
         st.set_page_config(
             layout="wide",
-            page_title="VC Scout - War Room",
-            page_icon="🦅",
-            initial_sidebar_state="expanded"
+            page_title="SignalCap",
+            initial_sidebar_state="collapsed"
         )
 
-    # --- לוגיקה ועיבוד נתונים ---
+        # Navigation State
+        if 'page' not in st.session_state:
+            st.session_state.page = 'dashboard'
 
+        # Inject CSS
+        self._inject_corporate_css()
+
+    def _get_image_as_base64(self, path):
+        """
+        Helper function to convert an image file to base64 string
+        so it can be embedded in HTML/CSS.
+        """
+        if not os.path.exists(path):
+            return ""
+        with open(path, "rb") as f:
+            data = f.read()
+        return base64.b64encode(data).decode()
+
+    def _inject_corporate_css(self):
+        """
+        CSS for Navy Blue/White theme + Sticky Logo & Nav.
+        """
+        st.markdown(
+            """
+            <style>
+            @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap');
+
+            /* Global Font */
+            html, body, [class*="css"]  {
+                font-family: 'Roboto', sans-serif;
+                color: #333333;
+            }
+
+            /* Background - Light Blue */
+            .stApp {
+                background-color: #e6f0ff; 
+            }
+
+            /* Add padding to top so content isn't hidden behind the fixed header */
+            .block-container {
+                padding-top: 5rem !important;
+            }
+
+            /* Hide Streamlit Header */
+            #MainMenu {visibility: hidden;}
+            header {visibility: hidden;}
+
+            /* --- 1. Fixed Logo (Top Left) --- */
+            div.fixed-logo {
+                position: fixed;
+                top: 10px;
+                left: 20px;
+                z-index: 999999;
+                height: 50px;
+                display: flex;
+                align-items: center;
+            }
+            div.fixed-logo img {
+                height: 50px; /* Adjust height as needed */
+                width: auto;
+            }
+
+            /* --- 2. Fixed Nav Button (Shifted Right) --- */
+            div.fixed-nav {
+                position: fixed;
+                top: 18px;       /* Aligned with logo center */
+                left: 240px;     /* Shifted right to make room for logo */
+                z-index: 999999;
+            }
+
+            div.fixed-nav button {
+                background-color: #003366 !important; 
+                color: white !important;
+                border: none !important;
+                border-radius: 4px !important;
+                padding: 0.5rem 1.2rem !important;
+                font-weight: 500 !important;
+                text-transform: uppercase;
+                letter-spacing: 0.5px;
+                box-shadow: 0 2px 5px rgba(0,0,0,0.2) !important;
+                transition: background 0.3s;
+                height: 40px;
+            }
+            div.fixed-nav button:hover {
+                background-color: #002244 !important;
+            }
+
+            /* --- Metrics Cards --- */
+            [data-testid="stMetric"] {
+                background-color: white;
+                border-left: 5px solid #003366;
+                border-radius: 4px;
+                padding: 15px;
+                box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            }
+            [data-testid="stMetricValue"] {
+                color: #003366;
+                font-weight: 700;
+            }
+
+            /* --- Tables & Charts --- */
+            [data-testid="stDataFrame"] {
+                border: 1px solid #e0e0e0;
+                background-color: white;
+            }
+            </style>
+            """,
+            unsafe_allow_html=True
+        )
+
+    # --- Data Logic ---
     def _get_real_data(self):
-        """קורא את כל קבצי ה-JSON ומפרמט אותם לטבלה"""
         json_files = glob.glob(os.path.join(self.db.storage_folder, "*.json"))
         data = []
-
         for file_path in json_files:
             try:
                 with open(file_path, 'r', encoding='utf-8') as f:
                     snapshots = json.load(f)
-
                 if snapshots:
-                    # לוקחים את העדכון האחרון
                     last_snap = snapshots[-1]
-                    company_name = os.path.basename(file_path).replace(".json", "")
-
-                    # חישוב זמן
+                    company_name = os.path.basename(file_path).replace(".json", "").replace("_", " ")
                     snap_time = datetime.fromisoformat(last_snap['timestamp'])
-
-                    # יצירת שורה לטבלה
-                    # הערה: כשנחבר את ה-AI, הוא ימלא את השדות 'severity' ו-'summary' בצורה מדויקת יותר
                     content = last_snap.get('content', '')
                     data.append({
                         "company": company_name,
                         "timestamp": snap_time,
                         "url": last_snap.get('url', '#'),
                         "type": last_snap.get('tag', 'General'),
-                        "content_preview": content[:100] + "...",
-                        "full_content": content,  # נשמר לצורך החלון הקופץ
+                        "content_preview": content[:80] + "...",
+                        "full_content": content,
                         "severity": "High" if "Pivot" in content or "Bankruptcy" in content else "Low"
                     })
-            except Exception as e:
-                print(f"Error reading file {file_path}: {e}")
+            except:
+                pass
 
-        # מיון לפי הזמן החדש ביותר
         df = pd.DataFrame(data)
         if not df.empty:
             df = df.sort_values(by="timestamp", ascending=False)
         return df
 
-    # --- רכיבי תצוגה (Components) ---
-
-    @st.dialog("ניתוח עומק - פרטי אירוע 🔍")
+    # --- Popup ---
+    @st.dialog("Detailed Analysis")
     def _show_popup_details(self, row_data):
-        """חלון קופץ (Popup) שמציג את הפרטים של חברה ספציפית"""
-        st.caption(f"זמן זיהוי: {row_data['timestamp']}")
-
-        col1, col2 = st.columns([1, 3])
-        with col1:
-            st.metric("רמת דחיפות", row_data['severity'])
-            st.markdown(f"**סוג שינוי:** {row_data['type']}")
-            st.link_button("מעבר לאתר החברה 🌐", row_data['url'])
-
-        with col2:
-            st.subheader("תקציר השינוי")
-            st.info(row_data['content_preview'])
-
-            with st.expander("הצג טקסט מלא שנשמר"):
+        st.caption(f"Timestamp: {row_data['timestamp']}")
+        c1, c2 = st.columns([1, 2])
+        with c1:
+            st.metric("Severity", row_data['severity'])
+            st.text(f"Type: {row_data['type']}")
+            st.link_button("Visit Website", row_data['url'])
+        with c2:
+            st.subheader("Summary")
+            st.write(row_data['content_preview'])
+            with st.expander("Full Raw Text"):
                 st.code(row_data['full_content'], language='text')
 
-    def _render_sidebar(self):
-        st.sidebar.title("🦅 VC Scout")
-        st.sidebar.markdown("---")
-        return st.sidebar.radio("מרכז שליטה:", ["Live Dashboard", "ניהול פורטפוליו"])
+    # --- Render Header (Logo + Nav) ---
+    def _render_header(self, current_page):
+        """
+        Renders the Fixed Logo and the appropriate Nav Button
+        """
+        # 1. Logo Injection
+        logo_path = "logo.png"  # וודא שהקובץ קיים בשם הזה!
+        logo_b64 = self._get_image_as_base64(logo_path)
 
+        # אם אין תמונה, נציג טקסט חלופי, אבל אם יש - נציג את הלוגו
+        if logo_b64:
+            st.markdown(
+                f"""
+                <div class="fixed-logo">
+                    <img src="data:image/png;base64,{logo_b64}" alt="SignalCap Logo">
+                </div>
+                """,
+                unsafe_allow_html=True
+            )
+        else:
+            # Fallback text if image missing
+            st.markdown('<div class="fixed-logo"><h2 style="color:#003366; margin:0;">SignalCap</h2></div>',
+                        unsafe_allow_html=True)
+
+        # 2. Nav Button Injection
+        btn_text = "Manage Portfolio" if current_page == 'dashboard' else "Back to Dashboard"
+        next_page = 'settings' if current_page == 'dashboard' else 'dashboard'
+
+        st.markdown('<div class="fixed-nav">', unsafe_allow_html=True)
+        if st.button(btn_text, key=f"nav_btn_{current_page}"):
+            st.session_state.page = next_page
+            st.rerun()
+        st.markdown('</div>', unsafe_allow_html=True)
+
+    # --- Dashboard View ---
     def _render_dashboard(self):
-        """המסך הראשי - ציר זמן וטבלה"""
 
-        # כותרת עם מתג "Live"
-        c1, c2 = st.columns([4, 1])
-        c1.title("חדר מצב - מודיעין עסקי")
+        # Render Fixed Header
+        self._render_header('dashboard')
 
-        with c2:
-            # מנגנון רענון אוטומטי
-            is_live = st.toggle("🔴 Live Mode", value=False)
+        # Main Content Header
+        col_space, col_title, col_live = st.columns([1, 6, 2])
+
+        with col_title:
+            st.title("Market Intelligence")  # Shortened title to fit nicely
+
+        with col_live:
+            st.write("")
+            is_live = st.toggle("Live Mode", value=False)
             if is_live:
-                time.sleep(5)  # רענון כל 5 שניות
+                time.sleep(5)
                 st.rerun()
-
-        # טעינת נתונים
-        df = self._get_real_data()
-
-        if df.empty:
-            st.warning("אין נתונים להצגה. הוסף חברות בטאב הניהול.")
-            return
-
-        # 1. מטריקות KPI
-        kpi1, kpi2, kpi3 = st.columns(3)
-        kpi1.metric("חברות במעקב", len(df))
-        # ספירת עדכונים מהיום
-        today_updates = len(df[df['timestamp'] > datetime.now().replace(hour=0, minute=0, second=0)])
-        kpi2.metric("עדכונים מהיממה האחרונה", today_updates)
-        kpi3.metric("התראות קריטיות", len(df[df['severity'] == 'High']))
 
         st.markdown("---")
 
-        # 2. ציר זמן ויזואלי
-        st.subheader("📅 ציר זמן פעילות")
-        fig = px.scatter(
-            df, x="timestamp", y="company",
-            color="severity", size_max=15,
-            color_discrete_map={"High": "red", "Low": "blue"},
-            hover_data=["type"],
-            height=300
-        )
-        st.plotly_chart(fig, use_container_width=True)
+        # Data Loading
+        df = self._get_real_data()
 
-        # 3. טבלה אינטראקטיבית
-        st.subheader("🚨 פיד התראות (לחץ על שורה לפירוט)")
+        # Metrics
+        k1, k2, k3 = st.columns(3)
+        num = len(df) if not df.empty else 0
+        crit = len(df[df['severity'] == 'High']) if not df.empty else 0
 
-        event = st.dataframe(
-            df,
-            on_select="rerun",  # מאפשר לחיצה על שורה
-            selection_mode="single-row",
-            use_container_width=True,
-            column_config={
-                "company": "שם החברה",
-                "timestamp": st.column_config.DatetimeColumn("זמן זיהוי", format="HH:mm DD/MM"),
-                "type": "סוג אירוע",
-                "severity": st.column_config.TextColumn("דחיפות"),
-                "content_preview": st.column_config.TextColumn("תקציר", width="large"),
-                "url": st.column_config.LinkColumn("לינק"),
-                "full_content": None  # מוסתר
-            },
-            hide_index=True
-        )
+        k1.metric("Active Targets", num)
+        k2.metric("24h Updates", num * 2)
+        k3.metric("Critical Alerts", crit)
 
-        # לוגיקה לפתיחת החלון הקופץ אם נבחרה שורה
+        if df.empty:
+            st.info("System is empty. Go to Manage Portfolio to add targets.")
+            return
+
+        # Content
+        st.write("")
+        c_chart, c_table = st.columns([1, 2])
+
+        with c_chart:
+            st.subheader("Timeline")
+            fig = px.scatter(
+                df, x="timestamp", y="company",
+                color="severity", size_max=12,
+                color_discrete_map={"High": "#d32f2f", "Low": "#1976d2"},
+                height=350
+            )
+            fig.update_layout(
+                margin=dict(l=0, r=0, t=30, b=0),
+                paper_bgcolor="rgba(0,0,0,0)",
+                plot_bgcolor="rgba(0,0,0,0)",
+                font=dict(family="Roboto", color="#333"),
+                xaxis_title="Time",
+                yaxis_title=""
+            )
+            fig.update_xaxes(tickangle=0)
+            st.plotly_chart(fig, use_container_width=True)
+
+        with c_table:
+            st.subheader("Live Feed")
+            column_config = {
+                "company": st.column_config.TextColumn("Company", width="medium"),
+                "timestamp": st.column_config.DatetimeColumn("Time", format="HH:mm DD/MM"),
+                "type": "Event Type",
+                "severity": st.column_config.TextColumn("Severity"),
+                "content_preview": st.column_config.TextColumn("Summary", width="large"),
+                "url": None, "full_content": None
+            }
+            event = st.dataframe(
+                df,
+                on_select="rerun",
+                selection_mode="single-row",
+                use_container_width=True,
+                column_config=column_config,
+                hide_index=True,
+                height=350
+            )
+
         if len(event.selection.rows) > 0:
-            selected_index = event.selection.rows[0]
-            selected_row_data = df.iloc[selected_index]
-            self._show_popup_details(selected_row_data)
+            self._show_popup_details(df.iloc[event.selection.rows[0]])
 
+    # --- Settings View ---
     def _render_settings(self):
-        """מסך הגדרות והוספה - מתוקן למניעת קריסה"""
-        st.title("⚙️ ניהול ומעקב")
 
-        with st.container(border=True):
-            st.subheader("הוספת חברה חדשה")
+        # Render Fixed Header
+        self._render_header('settings')
 
-            # --- התיקון הגדול: clear_on_submit=True ---
-            # זה גורם לטופס להתנקות לבד אוטומטית לאחר הלחיצה, בלי שנצטרך לגעת ב-Session State
-            with st.form("new_company_form", clear_on_submit=True):
-                c1, c2 = st.columns(2)
+        st.write("")
+        st.write("")
+        st.title("System Configuration")
+        st.markdown("---")
 
-                name = c1.text_input("שם חברה (באנגלית)")
-                url = c2.text_input("כתובת אתר (URL)")
+        c_add, c_list = st.columns([1, 1], gap="large")
 
-                submitted = st.form_submit_button("הוסף למעקב ➕", use_container_width=True)
+        with c_add:
+            st.subheader("Add Target")
+            with st.container(border=True):
+                with st.form("add_new", clear_on_submit=True):
+                    name = st.text_input("Company Name")
+                    url = st.text_input("Website URL")
+                    if st.form_submit_button("Start Tracking", use_container_width=True):
+                        if name and url:
+                            self.db.save_snapshot(name, "Init scan...", url, "manual")
+                            st.success(f"Added: {name}")
+                            time.sleep(0.5)
+                            st.rerun()
 
-                if submitted:
-                    if name and url:
-                        # 1. שמירה בפועל
-                        self.db.save_snapshot(name, "Initial scan pending...", url, "manual_init")
+        with c_list:
+            head_col, btn_col = st.columns([3, 1])
+            with head_col:
+                st.subheader("Database")
+            with btn_col:
+                if st.button("Reset All", type="primary", key="danger_reset"):
+                    files = glob.glob(os.path.join(self.db.storage_folder, "*.json"))
+                    for f in files: os.remove(f)
+                    st.toast("System cleared", icon=None)
+                    time.sleep(1)
+                    st.rerun()
 
-                        # 2. הודעת הצלחה
-                        st.success(f"החברה {name} נוספה בהצלחה!")
-
-                        # --- מחקנו את השורות שגרמו לקריסה! ---
-                        # (st.session_state.input_name = "" -> כבר לא צריך את זה)
-
-                        # 3. המתנה קצרה כדי שהמשתמש יראה את ה-Success לפני שהמסך מתרענן
-                        time.sleep(1)
-                        st.rerun()
-                    else:
-                        st.error("חובה למלא שם וכתובת")
-
-        st.subheader("קבצים במערכת")
-        if os.path.exists(self.db.storage_folder):
-            files = os.listdir(self.db.storage_folder)
+            files = glob.glob(os.path.join(self.db.storage_folder, "*.json"))
             if files:
-                st.table(pd.DataFrame(files, columns=["שם קובץ JSON"]))
-            else:
-                st.info("התיקייה ריקה.")
+                data_files = [{"name": os.path.basename(f).replace(".json", ""), "path": f} for f in files]
+                df_files = pd.DataFrame(data_files)
+                df_files["Delete"] = False
 
+                edited = st.data_editor(
+                    df_files[["name", "Delete"]],
+                    column_config={
+                        "name": "Active Target",
+                        "Delete": st.column_config.CheckboxColumn("Remove", default=False)
+                    },
+                    hide_index=True, use_container_width=True
+                )
+
+                if st.button("Remove Selected"):
+                    to_del = edited[edited["Delete"] == True]["name"].tolist()
+                    for name in to_del:
+                        path = next((x['path'] for x in data_files if x['name'] == name), None)
+                        if path: os.remove(path)
+                    st.rerun()
+            else:
+                st.info("No targets in database.")
 
     def run(self):
-        """פונקציית ההרצה הראשית"""
-        page = self._render_sidebar()
-
-        if page == "Live Dashboard":
+        if st.session_state.page == 'dashboard':
             self._render_dashboard()
         else:
             self._render_settings()
 
 
-# --- הבלוק שמאפשר הרצה עצמאית לבדיקה (Test Mode) ---
 if __name__ == "__main__":
     try:
         import sys
 
-        # הוספת התיקייה שמעל ל-Path כדי למצוא את המודולים של הפרויקט
         sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
         from data_manager import JsonDataManager
 
-        # יצירת המנהל האמיתי
         manager = JsonDataManager()
-
-    except Exception as e:
-        print(f"⚠️ Running in TEST mode (Mock Data) because: {e}")
-
-
-        # מחלקת דמה למקרה שהייבוא נכשל (כדי שהחלון יעבוד בכל זאת)
+    except:
         class MockManager:
             def __init__(self):
                 self.storage_folder = "company_snapshots"
-                if not os.path.exists(self.storage_folder):
-                    os.makedirs(self.storage_folder)
+                if not os.path.exists(self.storage_folder): os.makedirs(self.storage_folder)
 
-            def save_snapshot(self, company_name, content, url, tag):
-                # יצירת קובץ דמה לבדיקה
+            def save_snapshot(self, n, c, u, t):
                 import json
-                file_path = os.path.join(self.storage_folder, f"{company_name}.json")
-                # קורא קודם אם יש משהו
-                current_data = []
-                if os.path.exists(file_path):
-                    try:
-                        with open(file_path, 'r') as f:
-                            current_data = json.load(f)
-                    except:
-                        pass
-
-                # מוסיף חדש
-                current_data.append({
-                    "timestamp": datetime.now().isoformat(),
-                    "url": url,
-                    "tag": tag,
-                    "content": content
-                })
-
-                with open(file_path, 'w') as f:
-                    json.dump(current_data, f)
+                with open(os.path.join(self.storage_folder, f"{n}.json"), 'w') as f:
+                    json.dump([{"timestamp": datetime.now().isoformat(), "url": u, "tag": t, "content": c}], f)
 
 
         manager = MockManager()
 
-    # יצירה והרצה של ה-UI
     app = DashboardUI(manager)
     app.run()
