@@ -11,11 +11,11 @@ def main():
 
     # 1. הגדרות (במציאות זה יבוא מקובץ קונפיגורציה)
     # חובה: החלף את הטקסט למטה במפתח האמיתי שלך מ-OpenAI
-    api_key = "sk-..."
+    api_key = "AIzaSyCCb-PKwgidl2BA1L95-NdXNt5yHDzWjuY"
 
-    if api_key == "sk-...":
-        print("Error: Please insert a valid OpenAI API Key in main.py")
-        return
+    # if api_key == "AIzaSyCCb-PKwgidl2BA1L95-NdXNt5yHDzWjuY":
+    #    print("Error: Please insert a valid OpenAI API Key in main.py")
+    #   return
 
     # 2. נכין נתונים מזויפים לבדיקה (Simulation Data)
     # נדמיין חברה שהייתה אפליקציית תמונות ועשתה פיבוט לסייבר
@@ -37,7 +37,7 @@ def main():
     try:
         # 3. יצירת המנוע (Factory Pattern)
         # זה המקביל ל: IAnalyzer analyzer = AnalyzerFactory.Create(...);
-        analyzer = AnalyzerFactory.create_analyzer("openai", api_key)
+        analyzer = AnalyzerFactory.create_analyzer("gemini", api_key)
 
         # 4. ביצוע הניתוח
         result = analyzer.analyze(old_website_text, new_website_text)
