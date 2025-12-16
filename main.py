@@ -1,68 +1,76 @@
 import os
+from dotenv import load_dotenv
 from ai_analysis.factory import AnalyzerFactory
 
+# טעינת משתני סביבה (המפתח של ג'מיני)
+load_dotenv()
+api_key = os.getenv("GEMINI_API_KEY")
 
-def main():
-    print("--- Starting AI Analyst System (Complex Test) ---\n")
+# --- הדמיית נתונים (Mock Data) ---
+# נניח שיש לנו סטארטאפ בשם "ChefAI"
 
-    # =====================================================
-    # ⚠️ שים כאן את המפתח שעבד לך מקודם!
-    # =====================================================
-    api_key = "AIzaSyCCb-PKwgidl2BA1L95-NdXNt5yHDzWjuY"
+# טקסט 1: לפני שנה (החברה התחילה בתור אפליקציה למתכונים)
+text_1_year_ago = """
+ChefAI is the ultimate cooking companion for home cooks.
+Our AI suggests recipes based on ingredients you have in your fridge.
+Join our B2C community and start cooking smarter today.
+Pricing: $9.99/month for premium recipes.
+"""
 
-    # טקסט 1: האתר הישן (B2C - מוזיקה לריכוז)
-    old_website_text = """
-    Welcome to FocusFlow.
-    The #1 Music App for Students and Creators.
+# טקסט 2: אתמול (עדיין אפליקציה, נוסף פיצ'ר קטן)
+text_yesterday = """
+ChefAI is the ultimate cooking companion for home cooks.
+Our AI suggests recipes based on ingredients you have in your fridge.
+NEW: Integration with Walmart for grocery delivery!
+Pricing: $9.99/month for premium recipes.
+"""
 
-    Struggling to study? Our lo-fi beats help you get in the zone.
-    - Curated playlists for deep work.
-    - Pomodoro timer included.
-    - Student discount: Only $4.99/month.
+# טקסט 3: היום (פיבוט ענק! עברו למכור למסעדות)
+text_today = """
+ChefAI is now SupplyChainAI.
+We provide enterprise-grade predictive inventory management for Restaurant Chains.
+Reduce food waste by 30% using our logistics engine.
+Contact sales for Enterprise API access.
+"""
 
-    "FocusFlow saved my finals!" - Sarah, NYU Student.
-    Join 50,000 happy users today.
-    """
+def print_report(title: str, result):
+    """פונקציית עזר להדפסה יפה של התוצאות"""
+    print(f"\n{'='*20} {title} {'='*20}")
+    print(f"📊 ציון שינוי: {result.score}/100")
+    print(f"🏷️ קטגוריה: {result.category}")
+    print(f"💡 שורה תחתונה: {result.bottom_line}")  # השדה החדש שהוספנו!
+    print(f"📝 סיכום מנהלים: {result.executive_summary}")
+    print(f"🔍 הוכחות: {result.evidence}")
+    print("="*60)
 
-    # טקסט 2: האתר החדש (B2B - מעקב עובדים)
-    new_website_text = """
-    Welcome to FocusFlow Enterprise.
-    Workforce Analytics & Employee Monitoring Platform.
-
-    Maximize your team's output with AI-driven insights.
-    - Track screen activity and active hours in real-time.
-    - Detect idle time and non-work related browsing.
-    - Generate productivity reports for HR and Management.
-
-    Pricing: Custom Enterprise Plans (Min. 50 seats).
-    "FocusFlow helped us increase team velocity by 30%." - VP Engineering, TechCorp.
-    Request a Demo today.
-    """
-
-    print(f"Analyzing complex strategic shift for 'FocusFlow'...\n")
-
-    try:
-        # שימוש במודל שעבד לך (Flash)
-        analyzer = AnalyzerFactory.create_analyzer("gemini", api_key)
-
-        result = analyzer.analyze(old_website_text, new_website_text)
-
-        print("Done! Analysis Result:")
-        print("=" * 60)
-        print(f"SCORE:     {result.score}/100")
-        print(f"CATEGORY:  {result.category}")
-        print(f"SENTIMENT: {result.sentiment}")
-        print("-" * 60)
-        print(f"SUMMARY:   {result.executive_summary}")
-        print("-" * 60)
-        print("EVIDENCE FOUND:")
-        for item in result.evidence:
-            print(f" - {item}")
-        print("=" * 60)
-
-    except Exception as e:
-        print(f"CRITICAL ERROR: {e}")
-
-
+# --- הרצת הבדיקה ---
 if __name__ == "__main__":
-    main()
+    if not api_key:
+        print("❌ שגיאה: חסר מפתח API בקובץ .env")
+        exit()
+
+    print("🚀 מתחיל ניתוח מערכת...\n")
+
+    # 1. יצירת האנליסט (מסוג Gemini)
+    analyzer = AnalyzerFactory.create_analyzer("gemini", api_key)
+
+    # --- תרחיש א': בדיקה יומית רגילה ---
+    # משווים את "אתמול" מול "היום" (השינוי הגדול קרה הלילה)
+    print("--- בודק שינוי יומי (Daily Check) ---")
+    result_daily = analyzer.analyze(
+        old_text=text_yesterday,
+        new_text=text_today,
+        context_label="Daily Monitoring - Immediate alerts"
+    )
+    print_report("דוח יומי", result_daily)
+
+    # --- תרחיש ב': בדיקה שנתית אסטרטגית ---
+    # משווים את "לפני שנה" מול "היום"
+    # כאן אנחנו מצפים שה-AI ידגיש את השינוי העסקי העצום
+    print("\n--- בודק שינוי שנתי (Strategic Review) ---")
+    result_yearly = analyzer.analyze(
+        old_text=text_1_year_ago,
+        new_text=text_today,
+        context_label="Yearly Strategic Review - Focus on Pivot"
+    )
+    print_report("דוח שנתי אסטרטגי", result_yearly)
