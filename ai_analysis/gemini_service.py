@@ -10,9 +10,9 @@ class GeminiAnalyzer(BaseAnalyzer):
         # 1. הגדרת המפתח של גוגל
         genai.configure(api_key=api_key)
 
-        # 2. הגדרת המודל והוראה להחזיר JSON בלבד
+        # השם המדויק שהופיע בלוג שלך
         self.model = genai.GenerativeModel(
-            'gemini-1.5-flash',
+            'gemini-flash-latest',
             generation_config={"response_mime_type": "application/json"}
         )
 
