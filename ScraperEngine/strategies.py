@@ -24,18 +24,28 @@ class SimpleRequestsStrategy(IScraperStrategy):
 
 # גלישה מלאה (דפדפן וירטואלי)
 class SeleniumStrategy(IScraperStrategy):
+    # 👇 התיקון שלך נמצא כאן: חייבים לקבל את ה-driver בבנייה
+    def __init__(self, driver: webdriver):
+        self.driver = driver
+
     def fetch(self, url: str) -> str:
-        options = Options()
-        options.add_argument('--headless')  # חובה לשרתים/API - לא פותח חלון
-        options.add_argument('--no-sandbox')
-        options.add_argument('--disable-dev-shm-usage')
+        print(f"🕵️‍♂️ [Selenium] Navigating to {url}...")
+        self.driver.get(url)
 
-        service = Service(ChromeDriverManager().install())
-        driver = webdriver.Chrome(service=service, options=options)
+        # --- לוגיקת גלילה לאתרים מורכבים (Infinite Scroll) ---
+        last_height = self.driver.execute_script("return document.body.scrollHeight")
 
-        try:
-            driver.get(url)
-            time.sleep(3)  # המתנה לטעינת React/Angular
-            return driver.page_source
-        finally:
-            driver.quit()
+        # מנסה לגלול 3 פעמים
+        for i in range(3):
+            self.driver.execute_script("window.scrollTo(0, document.body.scrollHeight);")
+            print(f"⬇️ Scrolling down... ({i + 1}/3)")
+            time.sleep(2)  # זמן המתנה לטעינת תוכן חדש
+
+            new_height = self.driver.execute_script("return document.body.scrollHeight")
+            if new_height == last_height:
+                # אם הגובה לא השתנה, הגענו לסוף
+                break
+            last_height = new_height
+        # -----------------------------------------------------
+
+        return self.driver.page_source
