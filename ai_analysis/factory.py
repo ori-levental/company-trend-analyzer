@@ -11,5 +11,8 @@ class AnalyzerFactory:
         if provider.lower() == "openai":
             return OpenAIAnalyzer(api_key)
 
+        elif provider.lower() == "gemini":  # <-- הוספנו תמיכה בג'מיני
+            return GeminiAnalyzer(api_key)
+
         # Future: Add "claude" or "local" here
         raise ValueError(f"Unknown provider type: {provider}")
