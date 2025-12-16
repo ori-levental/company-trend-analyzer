@@ -1,4 +1,5 @@
 from .base_analyzer import BaseAnalyzer
+from .gemini_service import GeminiAnalyzer
 from .openai_service import OpenAIAnalyzer
 
 
@@ -11,7 +12,7 @@ class AnalyzerFactory:
         if provider.lower() == "openai":
             return OpenAIAnalyzer(api_key)
 
-        elif provider.lower() == "gemini":  # <-- הוספנו תמיכה בג'מיני
+        elif provider.lower() == "gemini":
             return GeminiAnalyzer(api_key)
 
         # Future: Add "claude" or "local" here
