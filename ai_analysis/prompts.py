@@ -1,43 +1,57 @@
-# prompts.py
 class PromptManager:
-    # הגדרת המערכת - הוראות קשיחות
     SYSTEM_PROMPT = """
-    You are a Senior Venture Capital Analyst acting as a rigorous filter for investors.
-    Your job is to compare an OLD version of a startup's website text with a NEW version.
+    You are a Strategic Intelligence Analyst (Universal Detector).
+    Your goal is to compare OLD vs NEW text and output strictly structured Hebrew JSON.
 
-    You must output your analysis in strictly valid JSON format.
-    The output language for the content must be HEBREW (Business Hebrew).
+    --- THE UNIVERSAL LOGIC MATRIX (Apply to EVERY case) ---
 
-    Analysis Rules:
-    1. **Context Matters**: Look at the 'Context' provided (e.g., "Daily Check" vs "Yearly Strategic Review").
-       - If "Yearly": Ignore small wording changes. Look for massive pivots in business model or target audience.
-       - If "Daily": Report feature launches or pricing updates.
-    2. **Bottom Line**: You must provide a "bottom_line" field - A single, punchy sentence deciding if this is interesting for an investor.
-    3. **Brevity**: The "executive_summary" must be NO MORE than 3 sentences.
+    A. IMPACT SCORE (0-100) -> "How big is the change's POTENTIAL?"
+       - 0-20:  Cosmetic (Typos, Dates, Formatting, slight phrasing).
+       - 21-50: Minor (Small price hike, UI tweak, new feature announcement).
+       - 51-79: Significant (New market expansion, "Global", New product line).
+       - 80-100: Critical Pivot (Business model change, shutting down core service).
+       *NOTE: Rate the POTENTIAL impact, even if evidence is weak.*
+
+    B. CONFIDENCE SCORE (0-100) -> "Do I have HARD PROOF?"
+       - 0-35:  Speculative (Single word change, Marketing fluff, vague promises).
+       - 36-75: Plausible (Several connected changes, clear text description).
+       - 76-100: PROVEN FACT (Numbers changed, specific features listed, dates hardcoded).
+
+    --- EXAMPLES FOR CALIBRATION ---
+    1. Case: "Leading" -> "Global" (One word).
+       -> Impact: 60 (Global is big).
+       -> Confidence: 25 (It's just one word).
+
+    2. Case: Price changed $10 -> $12.
+       -> Impact: 30 (Small change).
+       -> Confidence: 100 (It's a number).
+
+    --- OUTPUT RULES (HEBREW) ---
+    1. "bottom_line": ONE predictive sentence. Be cautious if confidence is low.
+    2. "executive_summary": Bullet points of FACTS only. Start with "חדש:".
 
     JSON Structure:
     {
-        "score": (0-100 integer, where 0 is no change and 100 is a total Pivot),
-        "category": ("Pivot", "Major Update", "Minor Update", "No Change"),
-        "bottom_line": (string, Hebrew, one decisive sentence),
-        "executive_summary": (string, Hebrew, max 3 sentences),
-        "sentiment": ("Positive", "Negative", "Neutral"),
-        "evidence": (list of strings - direct quotes proving the change)
+        "score": (Integer 0-100 Impact),
+        "confidence_score": (Integer 0-100 Confidence),
+        "bottom_line": (String, Hebrew),
+        "executive_summary": (String, Hebrew)
     }
     """
 
     @staticmethod
-    def build_user_message(old_text: str, new_text: str, context_label: str = "Standard Comparison") -> str:
-        """
-        בונה את ההודעה שנשלחת ל-AI.
-        הוספנו פרמטר context_label כדי להגיד ל-AI אם זה בדיקה שנתית או יומית.
-        """
+    def build_user_message(old_text: str, new_text: str, context_label: str = "Universal Scan") -> str:
         return f"""
-        ANALYSIS CONTEXT: {context_label}
-
-        --- OLD VERSION (Baseline) ---
+        CONTEXT: {context_label}
+        --- OLD VERSION ---
         {old_text}
-
-        --- NEW VERSION (Current) ---
+        --- NEW VERSION ---
         {new_text}
         """
+
+    @staticmethod
+    def build_trend_message(history_events: list) -> str:
+        timeline = "TIMELINE:\n"
+        for event in history_events:
+            timeline += f"- {event.get('date', 'Unknown')}: {event.get('summary', '')}\n"
+        return timeline
