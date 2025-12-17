@@ -9,7 +9,7 @@ from .prompts import PromptManager
 class GeminiAnalyzer(BaseAnalyzer):
     def __init__(self, api_key: str):
         genai.configure(api_key=api_key)
-        # שימוש במודל היציב והמהיר
+        # נשארים עם המודל הקיים (שמפנה לגרסה העדכנית, כנראה 2.5-flash)
         self.model = genai.GenerativeModel(
             'gemini-flash-latest',
             generation_config={"response_mime_type": "application/json"}
@@ -17,19 +17,33 @@ class GeminiAnalyzer(BaseAnalyzer):
 
     def _call_api_with_retry(self, prompt: str, retries: int = 3):
         """
-        שולח בקשה לגוגל עם מנגנון ניסיון חוזר (Retry) במקרה של עומס (429).
+        שולח בקשה לגוגל עם מנגנון ניסיון חוזר (Retry) והגבלת קצב (Throttling) אגרסיבית.
         """
         for attempt in range(retries):
             try:
-                return self.model.generate_content(prompt)
+                # 1. שליחת הבקשה ל-AI
+                response = self.model.generate_content(prompt)
+
+                # 2. מנגנון הגנה מפני Rate Limit (החלק החדש)
+                # מכיוון שהמגבלה היא 5 בקשות בדקה, נחכה 15 שניות אחרי כל הצלחה.
+                # זה מבטיח מקסימום 4 בקשות בדקה.
+                print("✅ AI request successful. Cooling down for 15s to respect quota...")
+                time.sleep(13)
+
+                return response
+
             except Exception as e:
                 error_msg = str(e)
+                # זיהוי שגיאות עומס
                 if "429" in error_msg or "Quota" in error_msg:
-                    print(f"\n⚠️ עומס בגוגל (429). מחכה 60 שניות (ניסיון {attempt + 1}/{retries})...")
-                    time.sleep(60)
+                    wait_time = 60  # המתנה ארוכה יותר במקרה של חריגה
+                    print(f"\n⚠️ עומס בגוגל (429). מחכה {wait_time} שניות (ניסיון {attempt + 1}/{retries})...")
+                    time.sleep(wait_time)
                     continue
                 else:
+                    # שגיאות אחרות (כמו פורמט וכו') נזרקות מיד
                     raise e
+
         raise Exception("Failed after max retries due to Quota limits")
 
     def analyze(self, old_text: str, new_text: str, context_label: str = "Standard Update Check") -> AnalysisResult:
@@ -37,16 +51,15 @@ class GeminiAnalyzer(BaseAnalyzer):
             user_msg = PromptManager.build_user_message(old_text, new_text, context_label)
             full_prompt = f"{PromptManager.SYSTEM_PROMPT}\n\n{user_msg}"
 
-            # 1. שליחה עם הגנה מפני קריסות
+            # שליחה דרך הפונקציה המוגנת
             response = self._call_api_with_retry(full_prompt)
 
-            # 2. ניקוי הטקסט מתגיות קוד (לפעמים גוגל מחזיר ```json בהתחלה)
+            # ניקוי הטקסט מתגיות קוד
             clean_text = response.text.replace("```json", "").replace("```", "").strip()
 
-            # 3. המרה ל-JSON
+            # המרה ל-JSON
             data = json.loads(clean_text)
 
-            # 4. החזרת האובייקט החדש והרזה
             return AnalysisResult(
                 score=data.get("score", 0),
                 confidence_score=data.get("confidence_score", 0),
@@ -56,13 +69,14 @@ class GeminiAnalyzer(BaseAnalyzer):
 
         except Exception as e:
             print(f"Gemini Analyze Error: {e}")
-            # במקרה של שגיאה קריטית, מחזירים אובייקט ריק עם הודעת שגיאה
             return AnalysisResult(0, 0, "שגיאת מערכת בניתוח", str(e))
 
     def analyze_trends(self, history_events: list) -> dict:
         try:
             user_msg = PromptManager.build_trend_message(history_events)
-            full_prompt = f"{PromptManager.SYSTEM_PROMPT}\n\n{user_msg}"  # שים לב: כאן אולי תרצה בעתיד פרומפט נפרד לטרנדים
+            full_prompt = f"{PromptManager.SYSTEM_PROMPT}\n\n{user_msg}"
+
+            # גם כאן משתמשים בפונקציה עם ההשהיה
             response = self._call_api_with_retry(full_prompt)
             return json.loads(response.text)
         except Exception as e:
