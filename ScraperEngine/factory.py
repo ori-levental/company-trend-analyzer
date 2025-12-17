@@ -33,6 +33,7 @@ class ScraperFactory:
         # 1. מצב סלניום רגיל (Live)
         if mode == "selenium" or mode is True:
             driver = ScraperFactory._create_driver()
+
             return SeleniumStrategy(driver)
 
         # 2. מצב ארכיון (Wayback) - כאן השינוי החשוב!
