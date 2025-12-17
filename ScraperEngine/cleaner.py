@@ -1,6 +1,7 @@
-from urllib.parse import urljoin
-
+import re
+from urllib.parse import urljoin, urlparse
 from bs4 import BeautifulSoup
+
 
 class HtmlCleaner:
     @staticmethod
@@ -8,26 +9,29 @@ class HtmlCleaner:
         if not html: return ""
         soup = BeautifulSoup(html, 'html.parser')
 
-        # ניקוי רעשים לפי ההוראות
-        for tag in soup(["script", "style", "footer", "nav", "header", "meta"]):
+        # חילוץ מטא-דאטה חשוב ל-AI
+        title = soup.title.string.strip() if soup.title else "No Title"
+
+        # הסרת אלמנטים לא רלוונטיים לניתוח תוכן
+        for tag in soup(["script", "style", "footer", "nav", "header", "meta", "noscript"]):
             tag.decompose()
 
         text = soup.get_text(separator=' ')
-        return '\n'.join([line.strip() for line in text.splitlines() if line.strip()])
 
-        # בתוך המחלקה HtmlCleaner
+        # אופטימיזציה של טקסט (הסרת רווחים כפולים ושורות ריקות לחיסכון בטוקנים)
+        lines = [line.strip() for line in text.splitlines() if line.strip()]
+        clean_content = '\n'.join(lines)
+
+        return f"PAGE_TITLE: {title}\nCONTENT:\n{clean_content}"
 
     def extract_links(self, raw_html: str, base_url: str) -> list:
-        """
-        מחזיר רשימה של כל הלינקים (URLs) שנמצאו בדף
-        """
         soup = BeautifulSoup(raw_html, 'html.parser')
         links = []
         for a_tag in soup.find_all('a', href=True):
             href = a_tag['href']
-            # הופך לינקים יחסיים (/about) למלאים (https://site.com/about)
+            # הפיכת לינקים יחסיים למלאים
             full_url = urljoin(base_url, href)
+            # הסרת "עוגנים" (שאריות של # בתוך הדף)
+            full_url = full_url.split('#')[0]
             links.append(full_url)
-        return list(set(links)) # מסיר כפילויות
-
-
+        return list(set(links))  # הסרת כפילויות

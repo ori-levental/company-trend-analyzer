@@ -7,28 +7,24 @@ class ScraperAPI:
     def __init__(self):
         self.cleaner = HtmlCleaner()
 
-    # תמיכה לאחור ב-force_dynamic, ותמיכה בחדש ב-mode
     def scrape_url(self, url: str, force_dynamic: bool = False, mode: str = "requests",
                    days_ago: int = 365) -> ScrapingResult:
 
-        # אם נשלח True בשיטה הישנה - זה דורס הכל והופך לסלניום
         final_mode = "selenium" if force_dynamic else mode
-
         strategy = ScraperFactory.get_scraper(mode=final_mode, days_ago=days_ago)
 
         try:
-            # 1. שליפה: מקבלים גם HTML וגם את הכתובת האפקטיבית (למשל כתובת הארכיון)
+            # 1. שליפה
             raw_html, effective_url = strategy.fetch(url)
 
-            # 2. ניקוי המידע
+            # 2. ניקוי המידע (כולל חילוץ כותרות ושיפור טקסט)
             text = self.cleaner.clean(raw_html)
 
-            # 3. חילוץ לינקים - משתמשים ב-effective_url!
-            # זה מה שגורם ללינקים בארכיון להישאר בארכיון
+            # 3. חילוץ לינקים
             links = self.cleaner.extract_links(raw_html, effective_url)
 
             return ScrapingResult(
-                url=effective_url,  # שומרים את הכתובת האמיתית שנסרקה
+                url=effective_url,
                 success=True,
                 clean_text=text,
                 links=links,
@@ -36,3 +32,10 @@ class ScraperAPI:
             )
         except Exception as e:
             return ScrapingResult(url=url, success=False, error_message=str(e))
+        finally:
+            # שחרור זיכרון: מוודא שהדפדפן נסגר בכל מקרה
+            if hasattr(strategy, 'driver') and strategy.driver:
+                try:
+                    strategy.driver.quit()
+                except:
+                    pass

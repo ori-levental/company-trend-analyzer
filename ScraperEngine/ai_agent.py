@@ -11,7 +11,7 @@ load_dotenv(find_dotenv())
 class AIAgent:
     def __init__(self):
         # 1. טעינת מפתח
-        api_key = os.getenv("GEMINI_API_KEY")
+        api_key = os.getenv("ori2_api_key")
         if not api_key:
             print("❌ Error: API Key is missing.")
             return
@@ -72,22 +72,26 @@ class AIAgent:
             return None
 
     def ask(self, prompt):
-        """פונקציה שמקבלת פרומפט ומחזיר Dictionary נקי"""
         try:
-            # שליחה ל-AI
             response = self.model.generate_content(prompt)
-
-            # ניקוי הטקסט (Regex שנמצא עכשיו רק פה!)
             text = response.text
-            clean_text = re.sub(r'```json\s*|```\s*', '', text)
-            start = clean_text.find('{')
-            end = clean_text.rfind('}') + 1
+
+            # ניקוי אגרסיבי יותר
+            # 1. הסרת תגיות Markdown
+            text = re.sub(r'```[a-zA-Z]*', '', text).replace('```', '')
+
+            # 2. חילוץ מה שבין הסוגריים המסולסלים הראשונים והאחרונים
+            start = text.find('{')
+            end = text.rfind('}') + 1
 
             if start != -1 and end != 0:
-                return json.loads(clean_text[start:end])
-            return json.loads(clean_text)  # נסיון אחרון
+                json_str = text[start:end]
+                return json.loads(json_str)
+
+            return json.loads(text)  # ניסיון אחרון אם אין סוגריים
 
         except Exception as e:
             print(f"⚠️ AI Synthesis Error: {e}")
+            # במקרה של כשל, נחזיר דיקט עם השגיאה כדי שה-Researcher לא יקרוס
             return None
 

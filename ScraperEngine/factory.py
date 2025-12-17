@@ -1,3 +1,4 @@
+import random
 from selenium import webdriver
 from selenium.webdriver.chrome.service import Service
 from webdriver_manager.chrome import ChromeDriverManager
@@ -5,43 +6,37 @@ from .strategies import IScraperStrategy, SimpleRequestsStrategy, SeleniumStrate
 
 
 class ScraperFactory:
+    # רשימת זהויות משתנה למניעת חסימות
+    USER_AGENTS = [
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36",
+        "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/118.0.0.0 Safari/537.36",
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:109.0) Gecko/20100101 Firefox/115.0"
+    ]
+
     @staticmethod
     def _create_driver():
-        """
-        יצירת דפדפן כרום עם הגדרות אחידות לכל האסטרטגיות
-        """
         options = webdriver.ChromeOptions()
-        # אפשרויות למניעת שגיאות SSL וזיהוי בוטים בסיסי
         options.add_argument('--ignore-certificate-errors')
         options.add_argument('--ignore-ssl-errors')
         options.add_argument('--disable-gpu')
         options.add_argument('--no-sandbox')
+        options.add_argument('--disable-dev-shm-usage')
 
-        # אם אתה רוצה שהדפדפן ירוץ ברקע (בלי חלון), תוריד את ההערה:
-        # options.add_argument('--headless')
+        # Anti-detection: גורם לדפדפן להיראות פחות כמו בוט
+        options.add_experimental_option("excludeSwitches", ["enable-automation"])
+        options.add_experimental_option('useAutomationExtension', False)
 
-        # תחפושת לדפדפן (חשוב!)
-        options.add_argument(
-            "user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
+        # בחירת User-Agent רנדומלי בכל הפעלה
+        options.add_argument(f"user-agent={random.choice(ScraperFactory.USER_AGENTS)}")
 
         service = Service(ChromeDriverManager().install())
         return webdriver.Chrome(service=service, options=options)
 
     @staticmethod
     def get_scraper(mode="requests", days_ago=365) -> IScraperStrategy:
-
-        # 1. מצב סלניום רגיל (Live)
         if mode == "selenium" or mode is True:
-            driver = ScraperFactory._create_driver()
-
-            return SeleniumStrategy(driver)
-
-        # 2. מצב ארכיון (Wayback) - כאן השינוי החשוב!
+            return SeleniumStrategy(ScraperFactory._create_driver())
         elif mode == "wayback":
-            # אנחנו יוצרים דפדפן גם לארכיון, כדי לאפשר את התיקון החכם
-            driver = ScraperFactory._create_driver()
-            return WaybackMachineStrategy(days_ago=days_ago, driver=driver)
-
-        # 3. ברירת מחדל (Requests)
-        else:
-            return SimpleRequestsStrategy()
+            return WaybackMachineStrategy(days_ago=days_ago, driver=ScraperFactory._create_driver())
+        return SimpleRequestsStrategy()
