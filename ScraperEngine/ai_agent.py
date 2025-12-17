@@ -11,7 +11,7 @@ load_dotenv(find_dotenv())
 class AIAgent:
     def __init__(self):
         # 1. טעינת מפתח
-        api_key = os.getenv("ORI3_API_KEY")
+        api_key = os.getenv("ORI_API_KEY")
         if not api_key:
             print("❌ Error: API Key is missing.")
             return

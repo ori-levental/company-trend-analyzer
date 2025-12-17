@@ -3,7 +3,8 @@ import time
 from abc import ABC, abstractmethod
 from datetime import datetime, timedelta
 from selenium import webdriver
-from selenium.webdriver.common.by import By  # <--- חשוב מאוד!
+from selenium.webdriver.common.by import By
+from selenium.common.exceptions import TimeoutException
 
 
 # --- הממשק ---
@@ -23,25 +24,61 @@ class SimpleRequestsStrategy(IScraperStrategy):
         return response.text, response.url
 
 
-# --- אסטרטגיה 2: גלישה מלאה (Selenium) ---
+# --- אסטרטגיה 2: גלישה מלאה (Selenium) - הגרסה המתוקנת והנוקשה ---
 class SeleniumStrategy(IScraperStrategy):
-    def __init__(self, driver: webdriver):
+    def __init__(self, driver: webdriver, scroll_timeout: int = 10, scroll_limit: int = 3):
         self.driver = driver
+        self.total_timeout = scroll_timeout  # זה הזמן הכולל להכל (טעינה + גלילה)
+        self.scroll_limit = scroll_limit  # מקסימום פעמים לגלול פיזית
 
     def fetch(self, url: str) -> tuple[str, str]:
-        print(f"🕵️‍♂️ [Selenium] Navigating to {url}...")
-        self.driver.get(url)
+        print(f"🕵️‍♂️ [Selenium] Starting fetch for {url} (Total Budget: {self.total_timeout}s)...")
 
-        # לוגיקת גלילה
-        last_height = self.driver.execute_script("return document.body.scrollHeight")
-        for i in range(3):
-            self.driver.execute_script("window.scrollTo(0, document.body.scrollHeight);")
-            time.sleep(2)
-            new_height = self.driver.execute_script("return document.body.scrollHeight")
-            if new_height == last_height:
+        # 1. התחלת שעון עצר גלובלי (תקציב זמן כולל)
+        start_time = time.time()
+
+        # הגדרת Timeout לדרייבר (למקרה שהדף נתקע בטעינה ראשונית)
+        self.driver.set_page_load_timeout(self.total_timeout)
+        self.driver.set_script_timeout(self.total_timeout)
+
+        try:
+            self.driver.get(url)
+        except TimeoutException:
+            print("🛑 Page load timed out (Hard Stop)! forcing window.stop()...")
+            try:
+                self.driver.execute_script("window.stop();")
+            except:
+                pass
+
+        # 2. חישוב כמה זמן נשאר לגלילה מתוך התקציב המקורי
+        elapsed = time.time() - start_time
+        remaining_time = self.total_timeout - elapsed
+
+        if remaining_time <= 1:
+            print("⏳ No time left for scrolling. Returning what we have.")
+            return self.driver.page_source, self.driver.current_url
+
+        print(f"⏳ Page loaded in {int(elapsed)}s. Remaining budget for scroll: {int(remaining_time)}s")
+
+        # 3. לולאת גלילה קשיחה
+        # התנאי: גם לא עברנו את מספר הגלילות וגם נשאר זמן בתקציב הכללי
+        for i in range(self.scroll_limit):
+            # בדיקה קריטית לפני כל גלילה: האם חרגנו מהזמן הכולל?
+            if (time.time() - start_time) > self.total_timeout:
+                print("🛑 Total timeout reached during scroll loop! Stopping.")
                 break
-            last_height = new_height
 
+            try:
+                print(f"📜 Scroll {i + 1}/{self.scroll_limit}...")
+                self.driver.execute_script("window.scrollTo(0, document.body.scrollHeight);")
+
+                # המתנה קצרה לטעינת תוכן, אבל כזו שלא תגרום לחריגה
+                time.sleep(1.5)
+            except Exception as e:
+                print(f"⚠️ Scroll error: {e}")
+                break
+
+        print("✅ Fetch complete.")
         return self.driver.page_source, self.driver.current_url
 
 
@@ -78,27 +115,36 @@ class WaybackMachineStrategy(IScraperStrategy):
             else:
                 raw_url = original_snapshot
 
-            # 2. ניסיון סלניום
+            # 2. ניסיון סלניום (עם הגבלת זמן גם כאן - הוספתי את הלוגיקה החדשה גם פה)
             if self.driver:
                 print(f"🕵️‍♂️ [Attempt 1] Selenium with Optimized URL...")
+
+                # שימוש בטיימר גלובלי גם פה
+                global_timeout = 20
+                start_time = time.time()
+                self.driver.set_page_load_timeout(global_timeout)
+
                 try:
                     self.driver.get(raw_url)
-                    time.sleep(4)
-
-                    visible_text = ""
+                    # המתנה פסיבית קצרה
+                    time.sleep(3)
+                except TimeoutException:
+                    print("🛑 Archive load timed out! Stopping...")
                     try:
-                        visible_text = self.driver.find_element(By.TAG_NAME, "body").text
+                        self.driver.execute_script("window.stop();")
                     except:
                         pass
 
+                # בדיקה מהירה אם יש תוכן
+                try:
+                    visible_text = self.driver.find_element(By.TAG_NAME, "body").text
                     print(f"📊 Quality Check: {len(visible_text)} chars visible.")
-
                     if len(visible_text) > 500:
                         return self.driver.page_source, original_snapshot
-
-                    print(f"⚠️ Warning: Selenium page seems empty. Switching to Rescue Mode...")
-                except Exception:
+                except:
                     pass
+
+                print(f"⚠️ Warning: Selenium page seems empty. Switching to Rescue Mode...")
 
             # 3. גלגל הצלה (Requests)
             print("🔄 [Rescue] Fetching via Requests...")
