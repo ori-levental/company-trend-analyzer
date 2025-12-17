@@ -8,11 +8,10 @@ class ScraperAPI:
         self.cleaner = HtmlCleaner()
 
     def scrape_url(self, url: str, force_dynamic: bool = False, mode: str = "requests",
-                   days_ago: int = 365) -> ScrapingResult:
+                   days_ago: int = 365 , timeout: int = 20) -> ScrapingResult:
 
         final_mode = "selenium" if force_dynamic else mode
-        strategy = ScraperFactory.get_scraper(mode=final_mode, days_ago=days_ago)
-
+        strategy = ScraperFactory.get_scraper(mode=final_mode, days_ago=days_ago, timeout=timeout, scroll_limit=4)
         try:
             # 1. שליפה
             raw_html, effective_url = strategy.fetch(url)

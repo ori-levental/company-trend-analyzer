@@ -17,26 +17,55 @@ class ScraperFactory:
     @staticmethod
     def _create_driver():
         options = webdriver.ChromeOptions()
+
+        # --- התיקון הקריטי לתקיעות ---
+        # 'eager' = מפסיק לטעון ברגע שיש HTML בסיסי (DOM), לא מחכה לכל הסקריפטים
+        options.page_load_strategy = 'eager'
+        # -----------------------------
+
+        # --- שיפור ביצועים (חסימת תמונות) ---
+        # זה מאיץ את הטעינה פי 3 באתרי חדשות וחוסך רוחב פס
+        prefs = {"profile.managed_default_content_settings.images": 2}
+        options.add_experimental_option("prefs", prefs)
+
+        # הגדרות רגילות לשרת
         options.add_argument('--ignore-certificate-errors')
         options.add_argument('--ignore-ssl-errors')
         options.add_argument('--disable-gpu')
         options.add_argument('--no-sandbox')
         options.add_argument('--disable-dev-shm-usage')
 
+        # 1. ביטול דגל האוטומציה שגוגל בודק
+        options.add_argument("--disable-blink-features=AutomationControlled")
+
+        # 2. הסתרת העובדה שזה סלניום
+        options.add_experimental_option("excludeSwitches", ["enable-automation"])
+        options.add_experimental_option('useAutomationExtension', False)
+
+        # 3. גודל מסך אמיתי (בוטים לרוב רצים בלי מסך מוגדר)
+        options.add_argument("window-size=1920,1080")
+        # אופציונלי: ריצה ברקע (מומלץ לשרתים)
+        # options.add_argument("--headless=new")
+
         # Anti-detection: גורם לדפדפן להיראות פחות כמו בוט
         options.add_experimental_option("excludeSwitches", ["enable-automation"])
         options.add_experimental_option('useAutomationExtension', False)
 
-        # בחירת User-Agent רנדומלי בכל הפעלה
-        options.add_argument(f"user-agent={random.choice(ScraperFactory.USER_AGENTS)}")
+        # ביטול "Chrome is being controlled by automated test software"
+        options.add_argument("--disable-blink-features=AutomationControlled")
+
+        # בחירת User-Agent רנדומלי
+        if hasattr(ScraperFactory, 'USER_AGENTS'):
+            options.add_argument(f"user-agent={random.choice(ScraperFactory.USER_AGENTS)}")
 
         service = Service(ChromeDriverManager().install())
         return webdriver.Chrome(service=service, options=options)
 
     @staticmethod
-    def get_scraper(mode="requests", days_ago=365) -> IScraperStrategy:
+    def get_scraper(mode="requests", days_ago=365, timeout=15, scroll_limit=3) -> IScraperStrategy:
         if mode == "selenium" or mode is True:
-            return SeleniumStrategy(ScraperFactory._create_driver())
+            # --- השינוי כאן: העברת ה-scroll_limit לאסטרטגיה ---
+            return SeleniumStrategy(ScraperFactory._create_driver(), scroll_limit=scroll_limit)
         elif mode == "wayback":
             return WaybackMachineStrategy(days_ago=days_ago, driver=ScraperFactory._create_driver())
         return SimpleRequestsStrategy()

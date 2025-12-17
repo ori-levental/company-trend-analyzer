@@ -4,7 +4,7 @@ from abc import ABC, abstractmethod
 from datetime import datetime, timedelta
 from selenium import webdriver
 from selenium.webdriver.common.by import By  # <--- חשוב מאוד!
-
+from selenium.common.exceptions import TimeoutException, WebDriverException  # ודא שזה מיובא
 
 # --- הממשק ---
 class IScraperStrategy(ABC):
@@ -25,25 +25,50 @@ class SimpleRequestsStrategy(IScraperStrategy):
 
 # --- אסטרטגיה 2: גלישה מלאה (Selenium) ---
 class SeleniumStrategy(IScraperStrategy):
-    def __init__(self, driver: webdriver):
+    def __init__(self, driver: webdriver, timeout: int = 20, scroll_limit: int = 3):
         self.driver = driver
+        self.timeout = timeout
+        self.scroll_limit = scroll_limit
 
     def fetch(self, url: str) -> tuple[str, str]:
-        print(f"🕵️‍♂️ [Selenium] Navigating to {url}...")
-        self.driver.get(url)
+        start_time = time.time()
+        print(f"🕵️‍♂️ [Selenium Deep] Navigating to {url}...")
 
-        # לוגיקת גלילה
-        last_height = self.driver.execute_script("return document.body.scrollHeight")
-        for i in range(3):
-            self.driver.execute_script("window.scrollTo(0, document.body.scrollHeight);")
-            time.sleep(2)
-            new_height = self.driver.execute_script("return document.body.scrollHeight")
-            if new_height == last_height:
-                break
-            last_height = new_height
+        try:
+            self.driver.get(url)
+        except Exception:
+            pass  # מתעלמים משגיאות בגלל ה-eager strategy
 
+        # --- שינוי קריטי 1: זמן "התארגנות" (Warm-up) ---
+        # במקום לבדוק אם יש טקסט ולברוח, אנחנו מכריחים אותו לחכות.
+        # זה נותן לאתרים כבדים (React/Angular) זמן לצייר את התוכן הראשוני.
+        print("⏳ Waiting 4s for initial JS rendering...")
+        time.sleep(4)
+
+        # --- לוגיקת גלילה עמוקה ---
+        print("📜 Starting slow & deep scroll...")
+
+        try:
+            for i in range(self.scroll_limit):
+                # 1. בדיקת "שעון עצר"
+                # אם עברנו את הזמן המוקצב - עוצרים
+                if time.time() - start_time > self.timeout:
+                    print(f"🛑 Global timeout limit ({self.timeout}s) reached. Stopping.")
+                    break
+
+                # 2. ביצוע הגלילה
+                self.driver.execute_script("window.scrollTo(0, document.body.scrollHeight);")
+
+                # --- שינוי קריטי 2: המתנה ארוכה יותר בין גלילות ---
+                # במקום 1 שניה (שהיא מהירה מדי לטעינת תוכן חדש), נחכה 3.5 שניות.
+                # זה מאפשר ל"עיגול הטעינה" למטה לסיים ולהביא עוד טקסט.
+                time.sleep(3.5)
+
+        except WebDriverException:
+            print("⚠️ Browser communication error (Page busy), stopping scroll.")
+
+        # מחזירים את התוצאה הסופית שנאספה
         return self.driver.page_source, self.driver.current_url
-
 
 # --- אסטרטגיה 3: מכונת הזמן (Wayback Machine) ---
 class WaybackMachineStrategy(IScraperStrategy):
