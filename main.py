@@ -1,65 +1,149 @@
-import unittest
+# main.py
+
 import os
+from datetime import datetime
+from dataclasses import asdict
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
 from dotenv import load_dotenv
-from ai_analysis.factory import AnalyzerFactory
+
+# --- אימפורטים לתשתיות נתונים ---
+from ScraperEngine.database_api import MongoDatabaseClient
+from data_manager.JsonDataManager import JsonDataManager
+
+# --- אימפורט השירות החדש שיצרנו (במקום לייבא את כל הרכיבים בנפרד) ---
+from ScraperEngine.ScraperService import ScraperService
+
+# --- אימפורט האנליסט ---
+from ScraperEngine.factory import AnalyzerFactory
 
 load_dotenv()
-API_KEY = os.getenv("GEMINI_API_KEY")
+app = FastAPI()
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# ==========================================
+#          Setup & Initialization
+# ==========================================
+
+# 1. ניהול מידע (DBs)
+local_db = JsonDataManager()
+cloud_db = MongoDatabaseClient()
+
+# 2. אתחול הצייד (Scraper) דרך השירות החדש
+# אנו מעבירים לו את ה-local_db כי ה-DeepResearcher המקורי משתמש בו לשמירה
+scraper_service = ScraperService(data_manager=local_db)
+
+# 3. אתחול האנליסט (Analyst)
+gemini_key = os.getenv("SHMUEL_API_KEY")
+analyst_engine = AnalyzerFactory.create_analyzer("gemini", gemini_key or "")
 
 
-class TestUniversalBrain(unittest.TestCase):
+# ==========================================
+#          Models
+# ==========================================
 
-    def setUp(self):
-        if not API_KEY:
-            self.fail("API Key is missing!")
-        self.analyzer = AnalyzerFactory.create_analyzer("gemini", API_KEY)
+class AnalysisRequest(BaseModel):
+    company_name: str
+    url: str
 
-    def print_report(self, title, result):
-        print("\n" + "=" * 50)
-        print(f"🧪 מבחן: {title}")
-        print("-" * 50)
-        print(f"🔮 שורה תחתונה: {result.bottom_line}")
-        print(f"\n📊 חשיבות (Impact):  {result.score}/100")
-        print(f"🔒 ביטחון (Confidence): {result.confidence_score}/100")
-        print("\n📝 מה חדש:")
-        print(result.executive_summary)
-        print("=" * 50 + "\n")
-
-    def test_all_scenarios(self):
-        # --- תרחיש 1: מילה אחת (פוטנציאל גבוה, ביטחון נמוך) ---
-        print("\n🚀 מריץ תרחיש 1: מילה אחת דרמטית...")
-        old_1 = "We are a leading provider."
-        new_1 = "We are a GLOBAL provider."
-
-        res_1 = self.analyzer.analyze(old_1, new_1)
-        self.print_report("שינוי מילה (Global)", res_1)
-
-        self.assertGreater(res_1.score, 40)
-        self.assertLess(res_1.confidence_score, 40)
-
-        # --- תרחיש 2: שינוי מחיר מוצדק (פוטנציאל נמוך, ביטחון גבוה) ---
-        print("\n🚀 מריץ תרחיש 2: עובדות יבשות ומספרים...")
-
-        old_2 = """
-        Plan A: $10/month.
-        Includes: Basic Support, 5GB Storage.
-        """
-
-        # שינוי הגיוני: המחיר עלה, אבל קיבלנו פי 10 אחסון
-        new_2 = """
-        Plan A: $12/month.
-        Includes: Priority Support, 50GB Cloud Storage.
-        """
-
-        res_2 = self.analyzer.analyze(old_2, new_2)
-        self.print_report("שינוי מחיר ושירות", res_2)
-
-        # הציפייה:
-        # חשיבות: נמוכה/בינונית (זה לא פיבוט, סתם שדרוג חבילה).
-        # ביטחון: גבוה מאוד (כי כתוב במפורש 50GB ו-$12).
-        self.assertLess(res_2.score, 50, "Small price hike is not a pivot")
-        self.assertGreater(res_2.confidence_score, 80, "Numbers are hard facts")
+class CompareRequest(BaseModel):
+    old_text: str
+    new_text: str
+    context: str
 
 
-if __name__ == '__main__':
-    unittest.main()
+# ==========================================
+#          Endpoints
+# ==========================================
+
+# --- Endpoint 1: הצייד (הבאת מידע) ---
+@app.post("/analyze")
+async def analyze_company(request: AnalysisRequest):
+    """
+    מפעיל את ה-ScraperService כדי לסרוק ולנתח, ושומר את התוצאה ב-DB הענן.
+    """
+    try:
+        # שימוש בשירות החדש במקום ב-researcher ישירות
+        result = scraper_service.execute_research(request.url, request.company_name)
+
+        if "error" in result:
+            raise HTTPException(status_code=400, detail=result["error"])
+
+        # שמירה ב-DB (לוגיקה חיצונית שנשארה ב-API)
+        snapshot = {
+            "name": request.company_name,
+            "url": request.url,
+            "content": result,
+            "created_at": datetime.now().isoformat()
+        }
+
+        cloud_db.collection.insert_one(snapshot)
+        snapshot["_id"] = str(snapshot["_id"])  # מניעת קריסה
+
+        return {"status": "success", "data": snapshot}
+    except Exception as e:
+        print(f"Error in analyze: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+# --- Endpoint 2: האנליסט (השוואה) ---
+@app.post("/compare")
+async def compare_analyses(request: CompareRequest):
+    """
+    מפעיל את פרוייקט ה-Analyst כדי להשוות בין שני טקסטים שכבר קיימים.
+    """
+    try:
+        print(f"🔄 Running Analyst Comparison...")
+
+        # שימוש באנליסט החיצוני ללוגיקה של ההשוואה
+        comparison_result = analyst_engine.analyze(
+            old_text=request.old_text,
+            new_text=request.new_text,
+            context_label=request.context
+        )
+
+        # המרה ל-JSON (כי זה dataclass)
+        return {"status": "success", "data": asdict(comparison_result)}
+
+    except Exception as e:
+        print(f"❌ Analyst Error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+# --- Endpoints לניהול מידע ---
+@app.get("/companies")
+async def get_all_companies():
+    try:
+        cursor = cloud_db.collection.find().sort("created_at", -1)
+        companies = list(cursor)
+        for c in companies:
+            c["_id"] = str(c["_id"])
+        return {"status": "success", "data": companies}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get("/companies/{name}")
+async def get_company_history(name: str):
+    try:
+        cursor = cloud_db.collection.find({"name": name}).sort("created_at", -1)
+        history = list(cursor)
+        for h in history:
+            h["_id"] = str(h["_id"])
+        return {"status": "success", "data": history}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+if __name__ == "__main__":
+    import uvicorn
+    # שים לב ששינינו את זה להריץ את ה-app הנוכחי
+    uvicorn.run(app, host="0.0.0.0", port=8001)

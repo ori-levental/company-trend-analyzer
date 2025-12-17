@@ -22,7 +22,7 @@ class ScraperAPI:
 
             # 3. חילוץ לינקים
             links = self.cleaner.extract_links(raw_html, effective_url)
-
+            print(links)
             return ScrapingResult(
                 url=effective_url,
                 success=True,
@@ -31,6 +31,7 @@ class ScraperAPI:
                 method_used=final_mode
             )
         except Exception as e:
+            print(e)
             return ScrapingResult(url=url, success=False, error_message=str(e))
         finally:
             # שחרור זיכרון: מוודא שהדפדפן נסגר בכל מקרה
