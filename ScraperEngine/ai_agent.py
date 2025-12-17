@@ -2,6 +2,7 @@ import google.generativeai as genai
 import os
 import json
 import time
+import re
 from dotenv import load_dotenv, find_dotenv
 
 load_dotenv(find_dotenv())
@@ -10,7 +11,7 @@ load_dotenv(find_dotenv())
 class AIAgent:
     def __init__(self):
         # 1. טעינת מפתח
-        api_key = os.getenv("GOOGLE_API_KEY")
+        api_key = os.getenv("GEMINI_API_KEY")
         if not api_key:
             print("❌ Error: API Key is missing.")
             return
@@ -57,49 +58,36 @@ class AIAgent:
             # ברירת מחדל למקרה קיצון
             return "models/gemini-1.5-flash"
 
-    def analyze_page(self, page_text: str, links: list, user_goal: str):
-        # האטה יזומה כדי למנוע Rate Limit
-        print("⏳ Pause for 5 seconds to prevent Google Rate Limit...")
-        time.sleep(5)
+    def _clean_and_parse_json(self, raw_text):
+        """פונקציה מרכזית אחת לניקוי JSON"""
+        try:
+            clean_text = re.sub(r'```json\s*|```\s*', '', raw_text)
+            start = clean_text.find('{')
+            end = clean_text.rfind('}') + 1
+            if start != -1 and end != 0:
+                return json.loads(clean_text[start:end])
+            return json.loads(clean_text)
+        except Exception as e:
+            print(f"❌ JSON Parse Error: {e}")
+            return None
 
-        prompt = f"""
-        You are an AI Web Crawler.
-        GOAL: "{user_goal}"
-        CONTENT Summary: {page_text[:15000]} 
-        LINKS: {links[:50]}
+    def ask(self, prompt):
+        """פונקציה שמקבלת פרומפט ומחזיר Dictionary נקי"""
+        try:
+            # שליחה ל-AI
+            response = self.model.generate_content(prompt)
 
-        TASK:
-        1. Extract data.
-        2. Is goal done?
-        3. Next link?
+            # ניקוי הטקסט (Regex שנמצא עכשיו רק פה!)
+            text = response.text
+            clean_text = re.sub(r'```json\s*|```\s*', '', text)
+            start = clean_text.find('{')
+            end = clean_text.rfind('}') + 1
 
-        OUTPUT JSON ONLY:
-        {{
-            "extracted_data": {{ "key": "value" }},
-            "is_goal_complete": true/false,
-            "next_url_to_visit": "URL" (or null)
-        }}
-        """
+            if start != -1 and end != 0:
+                return json.loads(clean_text[start:end])
+            return json.loads(clean_text)  # נסיון אחרון
 
-        max_retries = 3
-        for attempt in range(max_retries):
-            try:
-                response = self.model.generate_content(prompt)
-                clean_json = response.text.replace("```json", "").replace("```", "").strip()
-                return json.loads(clean_json)
+        except Exception as e:
+            print(f"⚠️ AI Synthesis Error: {e}")
+            return None
 
-            except Exception as e:
-                error_msg = str(e).lower()
-
-                if "429" in error_msg or "quota" in error_msg:
-                    wait_time = 15 * (attempt + 1)
-                    print(f"⚠️ Rate Limit Hit. Sleeping {wait_time}s... ({attempt + 1}/{max_retries})")
-                    time.sleep(wait_time)
-                elif "404" in error_msg:
-                    print(f"❌ Error 404: The model {self.model_name} suddenly failed.")
-                    return None
-                else:
-                    print(f"⚠️ AI Error: {e}")
-                    time.sleep(2)
-
-        return None

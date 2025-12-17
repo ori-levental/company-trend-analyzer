@@ -2,9 +2,6 @@ from urllib.parse import urljoin
 
 from bs4 import BeautifulSoup
 
-
-
-
 class HtmlCleaner:
     @staticmethod
     def clean(html: str) -> str:
