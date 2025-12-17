@@ -1,26 +1,33 @@
 import os
 from datetime import datetime
+from pymongo import MongoClient
+from pymongo.server_api import ServerApi
 from dotenv import load_dotenv
-from supabase import create_client, Client
 
 load_dotenv()
 
-
-class SupabaseClient:
+class MongoDatabaseClient:
     def __init__(self):
-        self.url = os.getenv("SUPERBASE_URL")
-        self.key = os.getenv("SUPERBASE_KEY")
-        self.table_name = "companies"
-        self.client: Client = None
+        # וודא שהגדרת MONGODB_URI ב-.env
+        self.uri = os.getenv("MONGODB_URI")
+        if not self.uri:
+            print("⚠️ MongoDB URI is missing in .env")
+            self.client = None
+            return
 
-        if self.url and self.key:
-            try:
-                self.client = create_client(self.url, self.key)
-            except Exception as e:
-                print(f"❌ Connection error: {e}")
+        try:
+            self.client = MongoClient(self.uri, server_api=ServerApi('1'))
+            self.db = self.client['crescendo_db']
+            self.collection = self.db['companies']
+            # בדיקת חיבור
+            self.client.admin.command('ping')
+            print("🍃 Successfully connected to MongoDB")
+        except Exception as e:
+            print(f"❌ MongoDB Connection Error: {e}")
+            self.client = None
 
     def save_analysis(self, company_name: str, url: str, data: dict):
-        """שומר ניתוח ישירות לענן"""
+        """שמירה או עדכון של הניתוח (Upsert)"""
         if not self.client: return False
 
         payload = {
@@ -29,19 +36,24 @@ class SupabaseClient:
             "content": data,
             "updated_at": datetime.now().isoformat()
         }
+
         try:
-            self.client.table(self.table_name).upsert(payload).execute()
+            self.collection.update_one(
+                {"name": company_name},
+                {"$set": payload},
+                upsert=True
+            )
+            print(f"✅ [MongoDB] Data saved for: {company_name}")
             return True
         except Exception as e:
-            print(f"❌ Save error: {e}")
+            print(f"❌ [MongoDB Save Error]: {e}")
             return False
 
     def fetch_all_companies(self):
-        """שולף את כל החברות מהענן"""
+        """שליפת כל החברות מהענן"""
         if not self.client: return []
         try:
-            res = self.client.table(self.table_name).select("*").execute()
-            return res.data
+            return list(self.collection.find({}, {"_id": 0}))
         except Exception as e:
-            print(f"❌ Fetch error: {e}")
+            print(f"❌ [MongoDB Fetch Error]: {e}")
             return []

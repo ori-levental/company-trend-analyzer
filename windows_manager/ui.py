@@ -9,7 +9,7 @@ from datetime import datetime
 from ScraperEngine.ScraperAPI import ScraperAPI
 from ScraperEngine.ai_agent import AIAgent
 from ScraperEngine.deep_researcher import DeepResearcher
-from ScraperEngine.database_api import SupabaseClient
+from ScraperEngine.database_api import MongoDatabaseClient  # הותאם ל-MongoDB
 from data_manager.JsonDataManager import JsonDataManager
 
 # --- Page Config ---
@@ -37,117 +37,111 @@ st.markdown("""
             box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
         }
 
-        /* Styled Buttons */
-        .stButton > button {
-            background-color: #2563EB !important;
+        /* Buttons */
+        .stButton>button {
+            border-radius: 8px;
+            background-color: #2563EB;
             color: white !important;
-            border-radius: 8px !important;
-            padding: 0.5rem 2rem !important;
-            border: none !important;
-            transition: all 0.3s ease;
-        }
-        .stButton > button:hover {
-            background-color: #1D4ED8 !important;
-            transform: translateY(-1px);
+            font-weight: 600;
+            border: none;
+            padding: 0.5rem 1rem;
         }
 
-        /* Container card */
-        .custom-card {
+        /* Analysis Result Area */
+        .report-box {
             background-color: white;
+            border-radius: 12px;
             padding: 25px;
-            border-radius: 16px;
             border: 1px solid #E2E8F0;
             margin-bottom: 20px;
         }
     </style>
-""", unsafe_allow_html=True)
-
-
-# ==============================================
-# Backend Initialization
-# ==============================================
-@st.cache_resource
-def init_system():
-    scraper = ScraperAPI()
-    ai_agent = AIAgent()
-    local_db = JsonDataManager()
-    cloud_db = SupabaseClient()
-    researcher = DeepResearcher(scraper, ai_agent, local_db)
-    return researcher, cloud_db, local_db
-
-
-researcher, cloud_db, local_db = init_system()
+    """, unsafe_allow_html=True)
 
 # ==============================================
-# Header Section
+# Initialization
 # ==============================================
-with st.container():
-    col_title, col_status = st.columns([3, 1])
-    with col_title:
-        st.title("🎹 Crescendo")
-        st.caption("Advanced AI Agent for Strategic Corporate Pivot Detection")
-    with col_status:
-        st.markdown(
-            "<div style='text-align: right; padding-top: 20px;'><span style='background: #DCFCE7; color: #166534; padding: 5px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: 600;'>● System Online</span></div>",
-            unsafe_allow_html=True)
+if 'scraper' not in st.session_state:
+    st.session_state.scraper = ScraperAPI()
+if 'ai_agent' not in st.session_state:
+    st.session_state.ai_agent = AIAgent()
+if 'local_db' not in st.session_state:
+    st.session_state.local_db = JsonDataManager()
+if 'cloud_db' not in st.session_state:
+    st.session_state.cloud_db = MongoDatabaseClient()  # הותאם ל-MongoDB
 
-st.divider()
+# הזרקת ה-Cloud DB לחוקר
+researcher = DeepResearcher(
+    st.session_state.scraper,
+    st.session_state.ai_agent,
+    st.session_state.local_db
+)
 
 # ==============================================
-# Navigation & Layout
+# UI Content
 # ==============================================
-tab_dashboard, tab_archive, tab_settings = st.tabs(["🚀 Dashboard", "📂 Intelligence Archive", "⚙️ Control Panel"])
 
-with tab_dashboard:
-    m1, m2, m3, m4 = st.columns(4)
-    # כאן ניתן לחבר שליפה אמיתית מה-DB לספירת חברות
-    m1.metric("Monitored Entities", "Live", "Cloud Active")
-    m2.metric("Critical Pivots", "Scanning", "Real-time")
-    m3.metric("AI Model", "Gemini 1.5", "Stable")
-    m4.metric("Session", datetime.now().strftime("%H:%M"), "Local Time")
+st.title("🎹 Crescendo Strategic Researcher")
+st.markdown("Automated market intelligence and strategic analysis engine.")
 
-    st.markdown("<br>", unsafe_allow_html=True)
+tab_search, tab_dashboard, tab_archive, tab_settings = st.tabs([
+    "🔍 New Research", "📊 Cloud Dashboard", "📁 Local Archive", "⚙️ Settings"
+])
 
-    col_input, col_viz = st.columns([1, 2])
+with tab_search:
+    col1, col2 = st.columns([1, 2])
 
-    with col_input:
-        st.markdown('<div class="custom-card">', unsafe_allow_html=True)
-        st.subheader("New Analysis")
-        target_url = st.text_input("Entity URL", placeholder="https://company.com")
-        company_name = st.text_input("Company Name", placeholder="e.g. Nvidia")
+    with col1:
+        st.subheader("Target Configuration")
+        comp_name = st.text_input("Company Name", placeholder="e.g. GitHub")
+        target_url = st.text_input("Primary URL", placeholder="https://company.com")
 
-        if st.button("Initiate Deep Research", use_container_width=True):
-            if target_url and company_name:
-                with st.status(f"🕵️‍♂️ Researching {company_name}...", expanded=True) as status:
-                    st.write("Scraping internal and external sources...")
-                    result = researcher.run_research(target_url, company_name)
+        if st.button("🚀 Initiate Deep Research"):
+            if comp_name and target_url:
+                with st.spinner(f"Analyzing {comp_name}... This may take a minute."):
+                    result = researcher.run_research(target_url, comp_name)
 
                     if "error" not in result:
-                        st.write("Syncing to Supabase Cloud...")
-                        cloud_db.save_analysis(company_name, target_url, result)
-                        status.update(label="Analysis Complete & Synced!", state="complete", expanded=False)
-                        st.success(f"Successfully analyzed {company_name}")
-                        st.json(result)
+                        st.session_state.last_result = result
+                        # שמירה לענן (MongoDB)
+                        st.session_state.cloud_db.save_analysis(comp_name, target_url, result)
+                        st.success(f"Analysis for {comp_name} completed and synced to cloud.")
                     else:
-                        status.update(label="Research Failed", state="error")
-                        st.error(result["error"])
+                        st.error(f"Research failed: {result['error']}")
             else:
-                st.warning("Please provide both URL and Company Name.")
-        st.markdown('</div>', unsafe_allow_html=True)
+                st.warning("Please provide both name and URL.")
 
-    with col_viz:
-        st.markdown('<div class="custom-card">', unsafe_allow_html=True)
-        st.subheader("Market Visualization")
-        # גרף דוגמה - ניתן להחליף בנתונים אמיתיים מה-JSON
-        df_demo = pd.DataFrame({
-            "Source": ["Internal", "LinkedIn", "News", "Crunchbase"],
-            "Data Points": [45, 25, 15, 15]
-        })
-        fig = px.pie(df_demo, values='Data Points', names='Source', hole=.4,
-                     color_discrete_sequence=["#2563EB", "#60A5FA", "#93C5FD", "#E2E8F0"])
-        fig.update_layout(height=320, margin=dict(l=0, r=0, t=0, b=0))
-        st.plotly_chart(fig, use_container_width=True)
-        st.markdown('</div>', unsafe_allow_html=True)
+    with col2:
+        st.subheader("Analysis Output")
+        if 'last_result' in st.session_state:
+            res = st.session_state.last_result
+            st.markdown(f'<div class="report-box">', unsafe_allow_html=True)
+            st.write(f"**Founders:** {res.get('founders', 'N/A')}")
+            st.write(f"**Business Model:** {res.get('business_model', 'N/A')}")
+            st.write(f"**Strategic Pivot:** {res.get('strategic_pivot', 'N/A')}")
+            st.write(f"**Market Perception:** {res.get('market_perception', 'N/A')}")
+            st.markdown('</div>', unsafe_allow_html=True)
+            st.json(res)
+        else:
+            st.info("No research performed yet. Enter details on the left.")
+
+with tab_dashboard:
+    st.subheader("Cloud Intelligence Dashboard (MongoDB)")
+    if st.button("🔄 Refresh Data from Cloud"):
+        cloud_data = st.session_state.cloud_db.fetch_all_companies()
+        st.session_state.cloud_data = cloud_data
+
+    if 'cloud_data' in st.session_state and st.session_state.cloud_data:
+        df = pd.DataFrame(st.session_state.cloud_data)
+        st.dataframe(df[['name', 'url', 'updated_at']], width='stretch')
+
+        selected_comp = st.selectbox("Select company to view full analysis:", df['name'].unique())
+        if selected_comp:
+            comp_details = next(item for item in st.session_state.cloud_data if item["name"] == selected_comp)
+            st.write(f"### {selected_comp} Strategic Profile")
+            st.json(comp_details['content'])
+    else:
+        st.info("No data found in cloud. Try running research or syncing local data.")
 
 with tab_archive:
     st.subheader("Local Snapshots")
@@ -167,18 +161,18 @@ with tab_archive:
 with tab_settings:
     st.subheader("System Configuration")
     st.info("Configuration is managed via the .env file in the root directory.")
-    if st.button("🔄 Sync All Local Data to Cloud"):
-        # כאן ניתן להפעיל את הפונקציה מתוך sync_to_cloud.py
-        st.write("Starting sync process...")
-        # (קריאה ללוגיקת הסינכרון)
+    if st.button("🔄 Sync All Local Data to MongoDB Cloud"):
+        # קריאה ללוגיקת הסינכרון מתוך sync_to_cloud.py יכולה להתבצע כאן
+        from sync_to_cloud import run_bulk_sync
+
+        with st.spinner("Syncing..."):
+            run_bulk_sync()
+        st.success("Sync completed!")
 
 # --- Sidebar ---
 with st.sidebar:
-    st.markdown("<br><br>", unsafe_allow_html=True)
-    st.markdown("### Crescendo Analytics")
-    st.write("Strategic Pivot Detection")
-    st.divider()
-    if st.button("Clear Cache"):
-        st.cache_resource.clear()
-        st.rerun()
-    st.caption(f"v3.5.0 | {datetime.now().year} Hackaton Edition")
+    st.image(os.path.join(os.path.dirname(os.path.dirname(__file__)), 'logo.jpeg'), width=150)
+    st.title("Crescendo v2.5")
+    st.markdown("---")
+    st.write("Logged in as: **Analyst**")
+    st.write(f"System Time: {datetime.now().strftime('%H:%M')}")
