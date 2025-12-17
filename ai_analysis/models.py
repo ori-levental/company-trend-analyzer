@@ -1,15 +1,8 @@
-# models.py
-from dataclasses import dataclass, field
-from typing import List
+from dataclasses import dataclass
 
 @dataclass
 class AnalysisResult:
-    """
-    מבנה הנתונים שחוזר מה-AI.
-    """
-    score: int                  # ציון 0-100 למידת השינוי
-    category: str               # קטגוריה: Pivot, Feature Update, etc.
-    bottom_line: str            # <<< חדש: שורה תחתונה ממוקדת
-    executive_summary: str      # סיכום קצר (לא חופר)
-    sentiment: str              # Positive, Negative, Neutral
-    evidence: List[str] = field(default_factory=list) # הוכחות מהטקסט
+    score: int                  # Impact Score (0-100): פוטנציאל השינוי / חשיבות
+    confidence_score: int       # Confidence Score (0-100): רמת הביטחון בעובדות
+    bottom_line: str            # שורה תחתונה: משפט תחזית אחד
+    executive_summary: str      # סיכום מנהלים: רשימת עובדות (מה חדש)

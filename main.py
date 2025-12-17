@@ -1,76 +1,65 @@
+import unittest
 import os
 from dotenv import load_dotenv
 from ai_analysis.factory import AnalyzerFactory
 
-# טעינת משתני סביבה (המפתח של ג'מיני)
 load_dotenv()
-api_key = os.getenv("GEMINI_API_KEY")
+API_KEY = os.getenv("GEMINI_API_KEY")
 
-# --- הדמיית נתונים (Mock Data) ---
-# נניח שיש לנו סטארטאפ בשם "ChefAI"
 
-# טקסט 1: לפני שנה (החברה התחילה בתור אפליקציה למתכונים)
-text_1_year_ago = """
-ChefAI is the ultimate cooking companion for home cooks.
-Our AI suggests recipes based on ingredients you have in your fridge.
-Join our B2C community and start cooking smarter today.
-Pricing: $9.99/month for premium recipes.
-"""
+class TestUniversalBrain(unittest.TestCase):
 
-# טקסט 2: אתמול (עדיין אפליקציה, נוסף פיצ'ר קטן)
-text_yesterday = """
-ChefAI is the ultimate cooking companion for home cooks.
-Our AI suggests recipes based on ingredients you have in your fridge.
-NEW: Integration with Walmart for grocery delivery!
-Pricing: $9.99/month for premium recipes.
-"""
+    def setUp(self):
+        if not API_KEY:
+            self.fail("API Key is missing!")
+        self.analyzer = AnalyzerFactory.create_analyzer("gemini", API_KEY)
 
-# טקסט 3: היום (פיבוט ענק! עברו למכור למסעדות)
-text_today = """
-ChefAI is now SupplyChainAI.
-We provide enterprise-grade predictive inventory management for Restaurant Chains.
-Reduce food waste by 30% using our logistics engine.
-Contact sales for Enterprise API access.
-"""
+    def print_report(self, title, result):
+        print("\n" + "=" * 50)
+        print(f"🧪 מבחן: {title}")
+        print("-" * 50)
+        print(f"🔮 שורה תחתונה: {result.bottom_line}")
+        print(f"\n📊 חשיבות (Impact):  {result.score}/100")
+        print(f"🔒 ביטחון (Confidence): {result.confidence_score}/100")
+        print("\n📝 מה חדש:")
+        print(result.executive_summary)
+        print("=" * 50 + "\n")
 
-def print_report(title: str, result):
-    """פונקציית עזר להדפסה יפה של התוצאות"""
-    print(f"\n{'='*20} {title} {'='*20}")
-    print(f"📊 ציון שינוי: {result.score}/100")
-    print(f"🏷️ קטגוריה: {result.category}")
-    print(f"💡 שורה תחתונה: {result.bottom_line}")  # השדה החדש שהוספנו!
-    print(f"📝 סיכום מנהלים: {result.executive_summary}")
-    print(f"🔍 הוכחות: {result.evidence}")
-    print("="*60)
+    def test_all_scenarios(self):
+        # --- תרחיש 1: מילה אחת (פוטנציאל גבוה, ביטחון נמוך) ---
+        print("\n🚀 מריץ תרחיש 1: מילה אחת דרמטית...")
+        old_1 = "We are a leading provider."
+        new_1 = "We are a GLOBAL provider."
 
-# --- הרצת הבדיקה ---
-if __name__ == "__main__":
-    if not api_key:
-        print("❌ שגיאה: חסר מפתח API בקובץ .env")
-        exit()
+        res_1 = self.analyzer.analyze(old_1, new_1)
+        self.print_report("שינוי מילה (Global)", res_1)
 
-    print("🚀 מתחיל ניתוח מערכת...\n")
+        self.assertGreater(res_1.score, 40)
+        self.assertLess(res_1.confidence_score, 40)
 
-    # 1. יצירת האנליסט (מסוג Gemini)
-    analyzer = AnalyzerFactory.create_analyzer("gemini", api_key)
+        # --- תרחיש 2: שינוי מחיר מוצדק (פוטנציאל נמוך, ביטחון גבוה) ---
+        print("\n🚀 מריץ תרחיש 2: עובדות יבשות ומספרים...")
 
-    # --- תרחיש א': בדיקה יומית רגילה ---
-    # משווים את "אתמול" מול "היום" (השינוי הגדול קרה הלילה)
-    print("--- בודק שינוי יומי (Daily Check) ---")
-    result_daily = analyzer.analyze(
-        old_text=text_yesterday,
-        new_text=text_today,
-        context_label="Daily Monitoring - Immediate alerts"
-    )
-    print_report("דוח יומי", result_daily)
+        old_2 = """
+        Plan A: $10/month.
+        Includes: Basic Support, 5GB Storage.
+        """
 
-    # --- תרחיש ב': בדיקה שנתית אסטרטגית ---
-    # משווים את "לפני שנה" מול "היום"
-    # כאן אנחנו מצפים שה-AI ידגיש את השינוי העסקי העצום
-    print("\n--- בודק שינוי שנתי (Strategic Review) ---")
-    result_yearly = analyzer.analyze(
-        old_text=text_1_year_ago,
-        new_text=text_today,
-        context_label="Yearly Strategic Review - Focus on Pivot"
-    )
-    print_report("דוח שנתי אסטרטגי", result_yearly)
+        # שינוי הגיוני: המחיר עלה, אבל קיבלנו פי 10 אחסון
+        new_2 = """
+        Plan A: $12/month.
+        Includes: Priority Support, 50GB Cloud Storage.
+        """
+
+        res_2 = self.analyzer.analyze(old_2, new_2)
+        self.print_report("שינוי מחיר ושירות", res_2)
+
+        # הציפייה:
+        # חשיבות: נמוכה/בינונית (זה לא פיבוט, סתם שדרוג חבילה).
+        # ביטחון: גבוה מאוד (כי כתוב במפורש 50GB ו-$12).
+        self.assertLess(res_2.score, 50, "Small price hike is not a pivot")
+        self.assertGreater(res_2.confidence_score, 80, "Numbers are hard facts")
+
+
+if __name__ == '__main__':
+    unittest.main()
