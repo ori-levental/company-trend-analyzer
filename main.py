@@ -2,8 +2,9 @@
 
 import os
 import re
-from datetime import datetime
 import asyncio
+import json
+from datetime import datetime
 from dataclasses import asdict
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -14,10 +15,8 @@ from dotenv import load_dotenv
 from ScraperEngine.database_api import MongoDatabaseClient
 from data_manager.JsonDataManager import JsonDataManager
 
-# --- אימפורט השירות החדש שיצרנו ---
+# --- אימפורט השירותים ---
 from ScraperEngine.ScraperService import ScraperService
-
-# --- אימפורט האנליסט ---
 from ScraperEngine.factory import AnalyzerFactory
 
 load_dotenv()
@@ -39,11 +38,12 @@ app.add_middleware(
 local_db = JsonDataManager()
 cloud_db = MongoDatabaseClient()
 
-# 2. אתחול הצייד (Scraper) דרך השירות החדש
+# 2. אתחול הצייד (Scraper)
 scraper_service = ScraperService(data_manager=local_db)
 
 # 3. אתחול האנליסט (Analyst)
-gemini_key = os.getenv("SHMUEL_API_KEY")
+# משתמש במפתח ORI4_API_KEY כפי שמופיע בקוד שלך
+gemini_key = os.getenv("SHMUEL2_KEY")
 analyst_engine = AnalyzerFactory.create_analyzer("gemini", gemini_key or "")
 
 
@@ -62,63 +62,72 @@ class CompareRequest(BaseModel):
     context: str
 
 
+class DeepCompareRequest(BaseModel):
+    company_name: str
+    url: str
+    target_date: str  # Format: YYYY-MM-DD
+
+
 # ==========================================
-#          Endpoints
+#          Helper Functions
 # ==========================================
+
+def build_archive_url(original_url: str, target_date_str: str) -> str:
+    """
+    בונה לינק לארכיון בצורה פשוטה על ידי שרשור מחרוזות.
+    שימוש ב-id_ מבטיח קבלת HTML נקי ללא ה-Toolbar של Wayback.
+    """
+    try:
+        dt = datetime.strptime(target_date_str, "%Y-%m-%d")
+        timestamp = dt.strftime("%Y%m%d000000")
+    except:
+        # ברירת מחדל למקרה של תאריך לא תקין
+        timestamp = "20240101000000"
+
+    archive_url = f"https://web.archive.org/web/{timestamp}id_/{original_url}"
+    print(f"🔨 Constructed Archive URL: {archive_url}")
+    return archive_url
+
 
 def extract_date(url: str):
-    # שיניתי את ה-Regex כך שלא יחייב לוכסן בסוף
-    # הוא מחפש /web/ ואז 14 ספרות. זה תופס גם כתובות רגילות וגם id_
+    """
+    מחלץ את התאריך המדויק מכתובת הארכיון (Wayback Timestamp).
+    אם מדובר בלינק רגיל, מחזיר את הזמן הנוכחי בפורמט ISO.
+    """
     pattern = r"/web/(\d{14})"
-
     match = re.search(pattern, url)
     if match:
-        print("hello world")
         timestamp = match.group(1)
         try:
             dt = datetime.strptime(timestamp, "%Y%m%d%H%M%S")
             return dt.isoformat()
         except ValueError:
-            pass  # למקרה שהספרות אינן תאריך תקין
-
+            pass
     return datetime.now().isoformat()
 
 
-@app.post("/analyze-parallel")
-async def analyze_multiple_companies(requests: list[AnalysisRequest]):
-    """
-    מקבל רשימה של חברות (למשל: גרסה ישנה וחדשה) ומריץ סריקה במקביל.
-    """
-    if not requests:
-        raise HTTPException(status_code=400, detail="No requests provided")
+# ==========================================
+#          Endpoints
+# ==========================================
 
-    # יצירת משימות להרצה מקבילית
-    tasks = [run_single_analysis(req) for req in requests]
-
-    # הפעלה של כל הסריקות בו-זמנית והמתנה לסיומן
-    results = await asyncio.gather(*tasks)
-
-    return {"status": "success", "results": results}
-
-# --- Endpoint 1: הצייד (הבאת מידע) ---
+# --- Endpoint 1: הצייד הבודד (סריקה רגילה) ---
 @app.post("/analyze")
 async def analyze_company(request: AnalysisRequest):
-    """
-    מפעיל את ה-ScraperService כדי לסרוק ולנתח, ושומר את התוצאה ב-DB הענן.
-    """
     try:
-        # שימוש בשירות החדש במקום ב-researcher ישירות
         result = scraper_service.execute_research(request.url, request.company_name)
 
         if "error" in result:
             raise HTTPException(status_code=400, detail=result["error"])
 
-        # שמירה ב-DB
+        # חילוץ תאריך מהכתובת הסופית שהצייד הגיע אליה עבור דיוק מרבי
+        effective_url = result.get('url', request.url)
+
         snapshot = {
             "name": request.company_name,
-            "url": request.url,
+            "url": effective_url,
             "content": result,
-            "created_at": extract_date(request.url)
+            "created_at": extract_date(effective_url),
+            "type": "standard_scan"
         }
 
         cloud_db.collection.insert_one(snapshot)
@@ -130,27 +139,97 @@ async def analyze_company(request: AnalysisRequest):
         raise HTTPException(status_code=500, detail=str(e))
 
 
-# --- Endpoint 2: האנליסט (השוואה) ---
+# --- Endpoint 2: האנליסט (השוואה ידנית מהיסטוריה) ---
 @app.post("/compare")
 async def compare_analyses(request: CompareRequest):
-    """
-    מפעיל את פרוייקט ה-Analyst כדי להשוות בין שני טקסטים שכבר קיימים.
-    """
     try:
         print(f"🔄 Running Analyst Comparison...")
-
-        # שימוש באנליסט החיצוני ללוגיקה של ההשוואה
         comparison_result = analyst_engine.analyze(
             old_text=request.old_text,
             new_text=request.new_text,
             context_label=request.context
         )
-
-        # המרה ל-JSON (כי זה dataclass)
         return {"status": "success", "data": asdict(comparison_result)}
-
     except Exception as e:
         print(f"❌ Analyst Error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+# --- Endpoint 3: מכונת הזמן (סריקה מקבילית כפולה) ---
+@app.post("/analyze-compare")
+async def analyze_and_compare(request: DeepCompareRequest):
+    try:
+        print(f"🚀 Starting Parallel Deep Comparison for {request.company_name}...")
+
+        # 1. הכנת כתובות ה-URL
+        live_url = request.url
+        requested_archive_url = build_archive_url(request.url, request.target_date)
+
+        # 2. יצירת משימות להרצה מקבילית (Threads)
+        # שניהם משתמשים ב-mode="selenium" כי הכתובות מוכנות
+        task_live = asyncio.to_thread(
+            scraper_service.execute_research,
+            url=live_url,
+            company_name=request.company_name,
+            mode="selenium",
+            days_ago=0
+        )
+
+        task_archive = asyncio.to_thread(
+            scraper_service.execute_research,
+            url=requested_archive_url,
+            company_name=request.company_name,
+            mode="selenium",
+            days_ago=0
+        )
+
+        # 3. הרצה בו-זמנית של שני הדפדפנים
+        print("⏳ Running browsers in parallel...")
+        result_live, result_archive = await asyncio.gather(task_live, task_archive)
+
+        # 4. חילוץ כתובות אפקטיביות לאחר Redirects
+        effective_archive_url = result_archive.get('url', requested_archive_url)
+        effective_live_url = result_live.get('url', live_url)
+
+        # 5. שמירה לדאטה בייס עם תאריכים מדויקים המבוססים על תוצאות הסריקה בפועל
+
+        # שמירת סריקת ה-Live
+        cloud_db.collection.insert_one({
+            "name": request.company_name,
+            "url": effective_live_url,
+            "content": result_live,
+            "created_at": extract_date(effective_live_url),
+            "type": "live_scan_parallel"
+        })
+
+        # שמירת סריקת הארכיון עם התאריך האמיתי שחולץ מהארכיון
+        cloud_db.collection.insert_one({
+            "name": request.company_name,
+            "url": effective_archive_url,
+            "content": result_archive,
+            "created_at": extract_date(effective_archive_url),
+            "type": "archive_scan_parallel"
+        })
+
+        # 6. השוואת AI בין התוצאות
+        print("⚖️ AI Analyst comparing results...")
+        comparison_result = analyst_engine.analyze(
+            old_text=json.dumps(result_archive, ensure_ascii=False),
+            new_text=json.dumps(result_live, ensure_ascii=False),
+            context_label=f"Time Travel Analysis: {request.target_date} vs Today"
+        )
+
+        return {
+            "status": "success",
+            "live_data": result_live,
+            "archive_data": result_archive,
+            "comparison": asdict(comparison_result)
+        }
+
+    except Exception as e:
+        print(f"❌ Parallel Process Error: {e}")
+        import traceback
+        traceback.print_exc()
         raise HTTPException(status_code=500, detail=str(e))
 
 
@@ -179,43 +258,28 @@ async def get_company_history(name: str):
         raise HTTPException(status_code=500, detail=str(e))
 
 
-# --- תוספת עבור מחיקה ---
 @app.delete("/companies/{snapshot_id}")
 async def delete_company_record(snapshot_id: str):
-    """
-    מחיקת רשומה: מוחק מ-MongoDB וגם מנקה את הקבצים המקומיים.
-    """
     try:
-        # 1. משיכת המידע לפני המחיקה כדי לקבל את שם החברה
         snapshot = cloud_db.get_snapshot(snapshot_id)
         if not snapshot:
             raise HTTPException(status_code=404, detail="Snapshot not found")
 
         company_name = snapshot.get("name")
-
-        # 2. מחיקה מהענן
         success = cloud_db.delete_snapshot(snapshot_id)
+
         if not success:
             raise HTTPException(status_code=500, detail="Failed to delete from Cloud DB")
 
-        # 3. מחיקה מקומית (אופציונלי - לא מכשיל את הבקשה אם נכשל)
-        deleted_files = 0
         if company_name:
-            deleted_files = local_db.delete_company_files(company_name)
+            local_db.delete_company_files(company_name)
 
-        return {
-            "status": "success",
-            "message": f"Deleted from cloud and {deleted_files} local files",
-            "id": snapshot_id
-        }
-
+        return {"status": "success", "id": snapshot_id}
     except Exception as e:
-        print(f"Delete Error: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 
 if __name__ == "__main__":
     import uvicorn
 
-    # שים לב ששינינו את זה להריץ את ה-app הנוכחי
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    uvicorn.run(app, host="0.0.0.0", port=8002)

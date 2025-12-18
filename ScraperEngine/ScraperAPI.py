@@ -1,7 +1,6 @@
 from .models import ScrapingResult
 from .factory import ScraperFactory
 from .cleaner import HtmlCleaner
-import time
 
 
 class ScraperAPI:
@@ -16,20 +15,14 @@ class ScraperAPI:
 
         try:
             # 1. שליפה
-            print("🚀 Fetching raw data...")
             raw_html, effective_url = strategy.fetch(url)
-            print(f"✅ Fetch complete. Size: {len(raw_html)} chars.")
 
-            # 2. ניקוי המידע
-            print("🧹 Cleaning HTML...")
+            # 2. ניקוי המידע (כולל חילוץ כותרות ושיפור טקסט)
             text = self.cleaner.clean(raw_html)
-            print("✅ Cleaning complete.")
 
             # 3. חילוץ לינקים
-            print("🔗 Extracting links...")
             links = self.cleaner.extract_links(raw_html, effective_url)
-            print(f"✅ Extracted {len(links)} links.")
-
+            print(links)
             return ScrapingResult(
                 url=effective_url,
                 success=True,
@@ -38,20 +31,12 @@ class ScraperAPI:
                 method_used=final_mode
             )
         except Exception as e:
-            print(f"❌ Scraper API Error: {e}")
+            print(e)
             return ScrapingResult(url=url, success=False, error_message=str(e))
         finally:
-            # שחרור זיכרון: לוגיקת סגירה חסינת-תקלות
+            # שחרור זיכרון: מוודא שהדפדפן נסגר בכל מקרה
             if hasattr(strategy, 'driver') and strategy.driver:
-                print("🛑 Closing driver...")
                 try:
-                    # מנסים לסגור יפה
                     strategy.driver.quit()
-                except Exception as e:
-                    print(f"⚠️ Standard quit failed ({e}). Forcing kill...")
-                    try:
-                        # אם הדרייבר זומבי, הורגים את התהליך בכוח
-                        strategy.driver.service.process.kill()
-                    except:
-                        pass
-                print("🏁 Driver closed.")
+                except:
+                    pass

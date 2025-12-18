@@ -114,52 +114,65 @@ class WaybackMachineStrategy(IScraperStrategy):
     def __init__(self, days_ago: int = 365, driver: webdriver = None):
         self.days_ago = days_ago
         self.driver = driver
-        self.api_url = "http://archive.org/wayback/available"
+        # אין צורך ב-api_url כי אנחנו מרכיבים את הכתובת לבד
 
     def fetch(self, url: str) -> tuple[str, str]:
+        # 1. חישוב התאריך הרצוי
         target_date = datetime.now() - timedelta(days=self.days_ago)
-        timestamp = target_date.strftime('%Y%m%d')
-        print(f"⏳ [Wayback] Searching for version from {target_date.date()}...")
+
+        # יצירת Timestamp מלא (14 ספרות) - YYYYMMDDHHMMSS
+        # אנחנו לוקחים את השעה הנוכחית, או שאפשר לקבוע 000000
+        timestamp = target_date.strftime('%Y%m%d%H%M%S')
+
+        print(f"⏳ [Wayback] Constructing URL for date: {target_date.date()}...")
+
+        # 2. הרכבת הכתובת בצורה ישירה ("hardcoded")
+        # raw_url = כתובת לתוכן נקי (עם id_)
+        # view_url = כתובת לתצוגה רגילה (בלי id_) - לשימוש בדוחות
+
+        base_archive = "https://web.archive.org/web"
+
+        # פורמט: https://web.archive.org/web/20241218000430id_/http://example.com/
+        raw_url = f"{base_archive}/{timestamp}id_/{url}"
+        view_url = f"{base_archive}/{timestamp}/{url}"
+
+        print(f"🔗 Forced Snapshot URL: {view_url}")
 
         try:
-            headers = {
-                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'}
-            params = {'url': url, 'timestamp': timestamp}
-
-            response = requests.get(self.api_url, params=params, headers=headers, timeout=10)
-            data = response.json()
-
-            if 'archived_snapshots' not in data or 'closest' not in data['archived_snapshots']:
-                raise Exception("No historical snapshot found")
-
-            original_snapshot = data['archived_snapshots']['closest']['url']
-            print(f"✅ Found snapshot: {original_snapshot}")
-
-            if "id_/" not in original_snapshot:
-                raw_url = original_snapshot.replace("/http", "id_/http", 1)
-            else:
-                raw_url = original_snapshot
-
+            # 3. ניסיון ראשון: Selenium (אם קיים דרייבר)
             if self.driver:
                 print(f"🕵️‍♂️ [Attempt 1] Selenium with Optimized URL...")
+                # שימוש באסטרטגיית סלניום קיימת כדי לטעון את הכתובת שיצרנו
                 selenium_strategy = SeleniumStrategy(self.driver, scroll_timeout=20, scroll_limit=1)
                 src, final_url = selenium_strategy.fetch(raw_url)
 
+                # בדיקה שהתוכן הגיוני (לא דף שגיאה קצר של הארכיון)
                 if len(src) > 500:
-                    return src, original_snapshot
+                    # מחזירים את התוכן ואת ה-view_url היפה
+                    return src, view_url
 
-                print(f"⚠️ Warning: Selenium page seems empty. Switching to Rescue Mode...")
+                print(f"⚠️ Warning: Selenium page seems empty or failed. Switching to Rescue Mode...")
 
+            # 4. ניסיון שני: Requests (גיבוי)
             print("🔄 [Rescue] Fetching via Requests...")
+
+            headers = {
+                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+            }
+
+            # מנסים לגשת לכתובת ה-raw
             fallback_res = requests.get(raw_url, headers=headers, timeout=20)
 
+            # אם נכשל או חזר קצר מדי, מנסים את הכתובת הרגילה (לפעמים הארכיון עושה הפניה)
             if fallback_res.status_code != 200 or len(fallback_res.text) < 500:
-                fallback_res = requests.get(original_snapshot, headers=headers, timeout=25)
+                print("⚠️ Raw link failed, trying standard link...")
+                fallback_res = requests.get(view_url, headers=headers, timeout=25)
 
             if len(fallback_res.text) > 500:
-                return fallback_res.text, original_snapshot
+                return fallback_res.text, view_url
             else:
                 raise Exception(f"Final fetch failed. Only {len(fallback_res.text)} chars retrieved.")
 
         except Exception as e:
-            raise Exception(f"Wayback Error: {str(e)}")
+            # במקרה של שגיאה, מחזירים הודעה ברורה
+            raise Exception(f"Wayback Manual Construction Error: {str(e)}")
