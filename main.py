@@ -1,6 +1,7 @@
 # main.py
 
 import os
+import re
 from datetime import datetime
 from dataclasses import asdict
 from fastapi import FastAPI, HTTPException
@@ -12,7 +13,7 @@ from dotenv import load_dotenv
 from ScraperEngine.database_api import MongoDatabaseClient
 from data_manager.JsonDataManager import JsonDataManager
 
-# --- אימפורט השירות החדש שיצרנו (במקום לייבא את כל הרכיבים בנפרד) ---
+# --- אימפורט השירות החדש שיצרנו ---
 from ScraperEngine.ScraperService import ScraperService
 
 # --- אימפורט האנליסט ---
@@ -38,7 +39,6 @@ local_db = JsonDataManager()
 cloud_db = MongoDatabaseClient()
 
 # 2. אתחול הצייד (Scraper) דרך השירות החדש
-# אנו מעבירים לו את ה-local_db כי ה-DeepResearcher המקורי משתמש בו לשמירה
 scraper_service = ScraperService(data_manager=local_db)
 
 # 3. אתחול האנליסט (Analyst)
@@ -54,6 +54,7 @@ class AnalysisRequest(BaseModel):
     company_name: str
     url: str
 
+
 class CompareRequest(BaseModel):
     old_text: str
     new_text: str
@@ -63,6 +64,24 @@ class CompareRequest(BaseModel):
 # ==========================================
 #          Endpoints
 # ==========================================
+
+def extract_date(url: str):
+    # שיניתי את ה-Regex כך שלא יחייב לוכסן בסוף
+    # הוא מחפש /web/ ואז 14 ספרות. זה תופס גם כתובות רגילות וגם id_
+    pattern = r"/web/(\d{14})"
+
+    match = re.search(pattern, url)
+    if match:
+        print("hello world")
+        timestamp = match.group(1)
+        try:
+            dt = datetime.strptime(timestamp, "%Y%m%d%H%M%S")
+            return dt.isoformat()
+        except ValueError:
+            pass  # למקרה שהספרות אינן תאריך תקין
+
+    return datetime.now().isoformat()
+
 
 # --- Endpoint 1: הצייד (הבאת מידע) ---
 @app.post("/analyze")
@@ -77,16 +96,16 @@ async def analyze_company(request: AnalysisRequest):
         if "error" in result:
             raise HTTPException(status_code=400, detail=result["error"])
 
-        # שמירה ב-DB (לוגיקה חיצונית שנשארה ב-API)
+        # שמירה ב-DB
         snapshot = {
             "name": request.company_name,
             "url": request.url,
             "content": result,
-            "created_at": datetime.now().isoformat()
+            "created_at": extract_date(request.url)
         }
 
         cloud_db.collection.insert_one(snapshot)
-        snapshot["_id"] = str(snapshot["_id"])  # מניעת קריסה
+        snapshot["_id"] = str(snapshot["_id"])
 
         return {"status": "success", "data": snapshot}
     except Exception as e:
@@ -143,7 +162,43 @@ async def get_company_history(name: str):
         raise HTTPException(status_code=500, detail=str(e))
 
 
+# --- תוספת עבור מחיקה ---
+@app.delete("/companies/{snapshot_id}")
+async def delete_company_record(snapshot_id: str):
+    """
+    מחיקת רשומה: מוחק מ-MongoDB וגם מנקה את הקבצים המקומיים.
+    """
+    try:
+        # 1. משיכת המידע לפני המחיקה כדי לקבל את שם החברה
+        snapshot = cloud_db.get_snapshot(snapshot_id)
+        if not snapshot:
+            raise HTTPException(status_code=404, detail="Snapshot not found")
+
+        company_name = snapshot.get("name")
+
+        # 2. מחיקה מהענן
+        success = cloud_db.delete_snapshot(snapshot_id)
+        if not success:
+            raise HTTPException(status_code=500, detail="Failed to delete from Cloud DB")
+
+        # 3. מחיקה מקומית (אופציונלי - לא מכשיל את הבקשה אם נכשל)
+        deleted_files = 0
+        if company_name:
+            deleted_files = local_db.delete_company_files(company_name)
+
+        return {
+            "status": "success",
+            "message": f"Deleted from cloud and {deleted_files} local files",
+            "id": snapshot_id
+        }
+
+    except Exception as e:
+        print(f"Delete Error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 if __name__ == "__main__":
     import uvicorn
+
     # שים לב ששינינו את זה להריץ את ה-app הנוכחי
-    uvicorn.run(app, host="0.0.0.0", port=8001)
+    uvicorn.run(app, host="0.0.0.0", port=8000)

@@ -3,6 +3,7 @@ from datetime import datetime
 from pymongo import MongoClient
 from pymongo.server_api import ServerApi
 from dotenv import load_dotenv
+from bson.objectid import ObjectId  # <--- הוספה לטובת מחיקה לפי ID
 
 load_dotenv()
 
@@ -57,3 +58,23 @@ class MongoDatabaseClient:
         except Exception as e:
             print(f"❌ [MongoDB Fetch Error]: {e}")
             return []
+
+    # --- תוספת עבור מחיקה ---
+    def get_snapshot(self, snapshot_id: str):
+        """שליפת מסמך בודד (כדי שנדע את שם החברה לפני המחיקה)"""
+        if not self.client: return None
+        try:
+            return self.collection.find_one({"_id": ObjectId(snapshot_id)})
+        except Exception as e:
+            print(f"❌ MongoDB Find Error: {e}")
+            return None
+
+    def delete_snapshot(self, snapshot_id: str):
+        """מחיקת מסמך לפי ID"""
+        if not self.client: return False
+        try:
+            result = self.collection.delete_one({"_id": ObjectId(snapshot_id)})
+            return result.deleted_count > 0
+        except Exception as e:
+            print(f"❌ MongoDB Delete Error: {e}")
+            return False

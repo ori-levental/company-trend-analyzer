@@ -2,7 +2,7 @@ import random
 from selenium import webdriver
 from selenium.webdriver.chrome.service import Service
 from webdriver_manager.chrome import ChromeDriverManager
-
+from .WindowManager import WindowManager # <--- הוסף את זה
 # --- עולם הצייד (Scraper) ---
 from .strategies import IScraperStrategy, SimpleRequestsStrategy, SeleniumStrategy, WaybackMachineStrategy
 from .base_analyzer import BaseAnalyzer
@@ -47,7 +47,6 @@ class ScraperFactory:
         options.add_experimental_option('useAutomationExtension', False)
 
         # 3. גודל מסך אמיתי (בוטים לרוב רצים בלי מסך מוגדר)
-        options.add_argument("window-size=1920,1080")
         # אופציונלי: ריצה ברקע (מומלץ לשרתים)
         # options.add_argument("--headless=new")
 
@@ -63,6 +62,8 @@ class ScraperFactory:
             options.add_argument(f"user-agent={random.choice(ScraperFactory.USER_AGENTS)}")
 
         service = Service(ChromeDriverManager().install())
+
+
         return webdriver.Chrome(service=service, options=options)
 
     @staticmethod
