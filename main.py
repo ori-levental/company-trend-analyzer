@@ -83,6 +83,22 @@ def extract_date(url: str):
     return datetime.now().isoformat()
 
 
+@app.post("/analyze-parallel")
+async def analyze_multiple_companies(requests: list[AnalysisRequest]):
+    """
+    מקבל רשימה של חברות (למשל: גרסה ישנה וחדשה) ומריץ סריקה במקביל.
+    """
+    if not requests:
+        raise HTTPException(status_code=400, detail="No requests provided")
+
+    # יצירת משימות להרצה מקבילית
+    tasks = [run_single_analysis(req) for req in requests]
+
+    # הפעלה של כל הסריקות בו-זמנית והמתנה לסיומן
+    results = await asyncio.gather(*tasks)
+
+    return {"status": "success", "results": results}
+
 # --- Endpoint 1: הצייד (הבאת מידע) ---
 @app.post("/analyze")
 async def analyze_company(request: AnalysisRequest):
