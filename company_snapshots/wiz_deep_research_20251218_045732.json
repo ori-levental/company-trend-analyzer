@@ -1,0 +1,13 @@
+{
+    "company": "wiz",
+    "url": "https://www.wiz.io/",
+    "date": "2025-12-18T04:57:32.855039",
+    "analysis": {
+        "founders": "Not specified in the provided text.",
+        "economic_value": "No specific funding or revenue figures provided. However, a significant market presence is indicated by being 'Trusted by more than 50% of Fortune 100 companies'.",
+        "team_size": "Not specified in the provided text.",
+        "business_model": "Wiz operates on a custom quote pricing model, likely subscription-based, where pricing factors depend on the customer's specific cloud environment (e.g., number of clouds, workloads). Its core product is the Wiz Cloud Security Platform, offering unified cloud-native security solutions across code, CI/CD, and cloud environments, including secure cloud development, security posture management (agentless visibility & risk prioritization), and runtime threat detection and response, all integrated into a 'Security Graph' for critical attack path blocking.",
+        "strategic_pivot": "Wiz's strategy is inherently built around addressing the challenges of modern cloud environments, which are described as creating 'a new world of security challenges' that break 'traditional security programs and processes'. The company positions itself as 'a new set of solutions' for these problems, implying an initial strategic focus on cloud-native security rather than a pivot from a different approach.",
+        "market_perception": "Wiz is perceived as a leader in cloud security, self-proclaimed as '#1 Cloud Security Software for Modern Cloud Protection', and strongly supported by customer reviews, being rated '#1 in cloud security' on G2 with a 4.7 rating from 747 reviews. Its market standing is further solidified by its adoption by 'more than 50% of Fortune 100 companies'. The platform is seen as a unified, cloud-native solution that simplifies complex cloud security by breaking silos and offering comprehensive, agentless protection."
+    }
+}

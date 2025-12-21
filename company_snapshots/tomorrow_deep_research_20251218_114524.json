@@ -1,0 +1,13 @@
+{
+    "company": "tomorrow",
+    "url": "https://web.archive.org/web/20240820000000id_/https://www.tomorrow.io/",
+    "date": "2025-12-18T11:45:24.992005",
+    "analysis": {
+        "founders": "Not explicitly stated in the provided text, though key employees are listed.",
+        "economic_value": "Not explicitly stated in terms of funding or revenue figures. Value is implied through significant enterprise and government client acquisition (JetBlue, US Air Force, Uber), major partnerships (Palantir, NOAA), and demonstrated ability to help insurers 'save millions in risk'.",
+        "team_size": "201-500 employees (LinkedIn also shows 222 employees).",
+        "business_model": "Tomorrow.io operates as a Software-as-a-Service (SaaS)/Platform-as-a-Service (PaaS) provider, offering a 'Resilience Platform™' that enables organizations to predict, improve decision-making, and solve weather and climate-related challenges. Its core products include a hyper-accurate Weather API (real-time, forecast, historical data), industry-specific Insights Dashboards, and automated alerts. The platform is powered by proprietary space-based global constellation data, deep AI/ML models, and next-generation generative AI. They monetize through enterprise subscriptions and API access, targeting businesses, governments, and countries for operational resilience, disaster recovery, and climate adaptation.",
+        "strategic_pivot": "No explicit strategic pivots are detected. The company consistently focuses on enhancing its core 'Resilience Platform™' through continuous innovation in proprietary satellite technology (aiming for hourly global revisit rates), AI/ML advancements, and expanding its geographic reach and strategic partnerships (e.g., Palantir, NOAA, African agencies). Their strategy appears to be one of continuous improvement and market expansion within their established domain.",
+        "market_perception": "Tomorrow.io is perceived as a highly influential and innovative leader in the weather intelligence and climate resilience market. They have been recognized by TIME Magazine as one of the '100 Most Influential Companies' and as a 'Most Innovative Company'. They boast a strong client roster including global leaders like JetBlue, the US Air Force, and Uber. Their technology, leveraging proprietary space data and AI, is being evaluated by critical government agencies like NOAA. The company actively positions 'weather security as the new cyber security', highlighting the critical importance and advanced nature of their solutions."
+    }
+}

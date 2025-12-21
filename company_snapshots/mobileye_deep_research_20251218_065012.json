@@ -1,0 +1,13 @@
+{
+    "company": "mobileye",
+    "url": "https://web.archive.org/web/20230614000000id_/https://www.mobileye.com/",
+    "date": "2025-12-18T06:50:12.805233",
+    "analysis": {
+        "founders": "Amnon Shashua",
+        "economic_value": "No specific funding or revenue figures are provided; however, the company has achieved significant market penetration with its technology in over 100 million vehicles, indicating substantial economic activity and value creation.",
+        "team_size": "Not specified in the provided text.",
+        "business_model": "Mobileye operates a B2B model, developing and selling integrated hardware (EyeQ® System-on-Chip) and software solutions for Driver-Assist Systems (ADAS) and Autonomous Driving (AV) technologies. Their core products include Mobileye SuperVision™, EyeQ Kit™, Self-Driving MaaS (Mobility as a Service), solutions for Fleets, and Data Services (e.g., Road Experience Management™). They monetize by providing these comprehensive, scalable, and safe-by-design solutions to automotive OEMs and potentially other industry players for consumer AVs, public transport, and goods delivery.",
+        "strategic_pivot": "Mobileye's foundational strategy was revolutionizing driver-assist with a camera-first, inexpensive sensor approach. Their strategic evolution involves leading the transition from assisted driving to fully autonomous driving (AVs). This includes developing end-to-end, vertically integrated self-driving systems (from silicon to software) and expanding into new applications like Self-Driving MaaS, autonomous public transport, and goods delivery, with a strong focus on achieving AV at mass scale and superior cost-performance.",
+        "market_perception": "Mobileye positions itself as a pioneering and leading force in both driver-assist and autonomous driving technologies, with over two decades of experience. They are perceived as innovators with a 'camera-first' approach, emphasizing safety (Responsibility-Sensitive Safety, mathematical safety models), scalability (100 million vehicles, built for mass market AVs), and efficiency (in-house development, cost-performance ratio). Collaborations like the one with Porsche for SuperVision further solidify their reputation as a trusted industry partner capable of delivering advanced, globally adaptable solutions for urban and highway driving challenges."
+    }
+}

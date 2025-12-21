@@ -1,0 +1,13 @@
+{
+    "company": "mobileye",
+    "url": "https://www.mobileye.com/",
+    "date": "2025-12-18T06:50:04.661951",
+    "analysis": {
+        "founders": "Not explicitly mentioned in the provided text. Amnon Shashua is identified as the President and CEO.",
+        "economic_value": "Over 200 million EyeQ™ System-on-Chips (SoCs) shipped globally, powering over 1,200+ vehicle models with 50+ global automakers. Their technology has been deployed in over 125 million vehicles. Approximately 300,000 consumer vehicles with Mobileye SuperVision™ are currently on the road.",
+        "team_size": "Not specified in the provided text.",
+        "business_model": "Mobileye's business model revolves around developing and selling advanced driver-assistance systems (ADAS) and autonomous driving (AV) solutions to global automakers (OEMs). Their core offerings include the EyeQ™ System-on-Chip (SoC) and a modular product portfolio scaling from foundational ADAS (Mobileye Base ADAS, Cloud-Enhanced ADAS™, Mobileye Surround ADAS™) to higher levels of autonomy (Mobileye SuperVision™, Mobileye Chauffeur™, Mobileye Drive™). They also offer the EyeQ Kit™ SDK, enabling OEMs to develop custom applications on top of Mobileye's core technology, leveraging their computer vision, REM™ mapping, and RSS-based driving policy. Their value proposition includes reducing integration complexity and accelerating time to market for automakers through proven, scalable, and safety-by-design hardware and software solutions.",
+        "strategic_pivot": "Mobileye's strategy is characterized by an incremental and modular approach, building from current ADAS capabilities towards full autonomous vehicles. They position Mobileye SuperVision™ as 'The bridge from ADAS to consumer AVs,' indicating a phased evolution rather than a pivot. Their consistent focus has been on developing highly efficient in-house hardware and software, emphasizing safety-by-design and mass-market scalability from the outset, moving from 'hands-on' to 'no driver' solutions progressively.",
+        "market_perception": "Mobileye is perceived as a trusted, long-term supplier to many global automakers, known for its proven and validated core technologies. They are recognized for their leadership in AI for autonomy, computer vision expertise, and purpose-built silicon. Partnerships with major players like Volkswagen Group and explicit endorsements from industry leaders such as Jim Farley, CEO of Ford Motor Co., highlight their strong reputation. The recognition of Prof. Amnon Shashua on the TIME100 AI List further underscores their technological and thought leadership in the autonomous driving space."
+    }
+}

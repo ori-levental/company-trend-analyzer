@@ -42,8 +42,8 @@ cloud_db = MongoDatabaseClient()
 scraper_service = ScraperService(data_manager=local_db)
 
 # 3. אתחול האנליסט (Analyst)
-# משתמש במפתח ORI4_API_KEY כפי שמופיע בקוד שלך
-gemini_key = os.getenv("SHMUEL2_KEY")
+# משתמש במפתח _API_KEY כפי שמופיע בקוד שלך
+gemini_key = os.getenv("ori_api_key")
 analyst_engine = AnalyzerFactory.create_analyzer("gemini", gemini_key or "")
 
 

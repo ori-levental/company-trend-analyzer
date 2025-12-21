@@ -1,0 +1,13 @@
+{
+    "company": "pythontutor",
+    "url": "https://pythontutor.com/",
+    "date": "2025-12-18T10:06:34.342040",
+    "analysis": {
+        "founders": "Not specified",
+        "economic_value": "Free tool, no revenue or funding disclosed. Services for Python, Java, C, C++, and JavaScript are stated to always remain free.",
+        "team_size": "Not specified",
+        "business_model": "Provides a free online compiler, AI tutor, and step-by-step visual debugger for Python, Java, C, C++, and JavaScript, primarily targeting computer science education (CS1/CS2, AP Computer Science). The core product is code visualization and debugging assistance, offered without direct monetization.",
+        "strategic_pivot": "Despite its original name 'Python Tutor', the platform has strategically expanded its core offerings to become a leading multi-language visualization tool, extensively supporting Java, C, C++, and JavaScript. This represents a significant shift from a Python-centric tool to a comprehensive educational aid for various popular programming languages.",
+        "market_perception": "Highly regarded and widely adopted as 'the most widely-used program visualization tool for CS education,' having served over 20 million people across 180+ countries since 2010. It is perceived as an invaluable, free resource for students and instructors in introductory and intermediate programming courses, recognized for its accurate, step-by-step visual debugging capabilities, particularly its advanced memory visualization for C/C++ (using Valgrind) and object-oriented concepts for Java."
+    }
+}

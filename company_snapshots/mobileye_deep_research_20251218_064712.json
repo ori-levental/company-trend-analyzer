@@ -1,0 +1,13 @@
+{
+    "company": "mobileye",
+    "url": "https://www.mobileye.com/",
+    "date": "2025-12-18T06:47:12.853974",
+    "analysis": {
+        "founders": "Amnon Shashua (CEO and key leader; explicit founder status not detailed in text)",
+        "economic_value": "Over 200 million SoCs (System-on-Chips) deployed globally, indicating significant market penetration and revenue, but no specific monetary figures provided.",
+        "team_size": "Not specified in the provided text.",
+        "business_model": "Mobileye operates a B2B model, developing and selling advanced driver-assist systems (ADAS) and autonomous driving (AV) technologies, including hardware (EyeQ™ System-on-Chip, ECU Series) and software (Compound AI System, Road Experience Management™) to global automakers. Their monetization strategy focuses on providing modular, scalable, and safety-engineered solutions for mass market adoption, ranging from hands-on ADAS (e.g., SuperVision™, Chauffeur™) to fully autonomous 'no driver' solutions (Mobileye Drive™).",
+        "strategic_pivot": "Mobileye's strategy is characterized by an evolutionary progression from foundational ADAS to full autonomous driving. Rather than a pivot, they emphasize a 'full modular architecture that scales from today's ADAS to tomorrow's AV programs,' indicating a continuous expansion and integration of capabilities built on their core machine learning and AI expertise. There is a strong focus on both the 'Driver Assist' and 'Autonomous Vehicles' segments as interconnected parts of a unified vision.",
+        "market_perception": "Mobileye positions itself as a global leader and innovator in driver assist and autonomous driving technologies, renowned for 'decades of machine learning expertise' and significant real-world deployment ('Over 200 million SoCs later'). The company emphasizes safety ('safe-by-design,' 'Responsibility-Sensitive Safety (RSS),' 'Mathematical Safety Model'), scalability ('built to scale globally,' 'reach the mass market'), and engineering precision. They are perceived as a trusted partner for leading automakers, developing comprehensive solutions from hardware to software, and capable of integrating AVs seamlessly into diverse global urban and high-speed environments. The inclusion of Prof. Amnon Shashua on the TIME100 AI List further reinforces their leadership and influence in the AI domain."
+    }
+}
