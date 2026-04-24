@@ -5,11 +5,11 @@ import os
 import json
 from datetime import datetime
 
-# ייבוא המנועים שלך
+# Import your engines
 from ScraperEngine.ScraperAPI import ScraperAPI
 from ScraperEngine.ai_agent import AIAgent
 from ScraperEngine.deep_researcher import DeepResearcher
-from ScraperEngine.database_api import MongoDatabaseClient  # הותאם ל-MongoDB
+from ScraperEngine.database_api import MongoDatabaseClient  # Adapted for MongoDB
 from data_manager.JsonDataManager import JsonDataManager
 
 # --- Page Config ---
@@ -68,9 +68,9 @@ if 'ai_agent' not in st.session_state:
 if 'local_db' not in st.session_state:
     st.session_state.local_db = JsonDataManager()
 if 'cloud_db' not in st.session_state:
-    st.session_state.cloud_db = MongoDatabaseClient()  # הותאם ל-MongoDB
+    st.session_state.cloud_db = MongoDatabaseClient()  # Adapted for MongoDB
 
-# הזרקת ה-Cloud DB לחוקר
+# Inject Cloud DB into researcher
 researcher = DeepResearcher(
     st.session_state.scraper,
     st.session_state.ai_agent,
@@ -103,7 +103,7 @@ with tab_search:
 
                     if "error" not in result:
                         st.session_state.last_result = result
-                        # שמירה לענן (MongoDB)
+                        # Save to cloud (MongoDB)
                         st.session_state.cloud_db.save_analysis(comp_name, target_url, result)
                         st.success(f"Analysis for {comp_name} completed and synced to cloud.")
                     else:
@@ -162,7 +162,7 @@ with tab_settings:
     st.subheader("System Configuration")
     st.info("Configuration is managed via the .env file in the root directory.")
     if st.button("🔄 Sync All Local Data to MongoDB Cloud"):
-        # קריאה ללוגיקת הסינכרון מתוך sync_to_cloud.py יכולה להתבצע כאן
+        # Call sync logic from sync_to_cloud.py here if needed
         from sync_to_cloud import run_bulk_sync
 
         with st.spinner("Syncing..."):

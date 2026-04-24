@@ -4,12 +4,12 @@ from ScraperEngine.deep_researcher import DeepResearcher
 from ScraperEngine.database_api import SupabaseClient
 from data_manager.JsonDataManager import JsonDataManager
 
-# אתחול הרכיבים
-cloud_db = SupabaseClient()  # חיבור לענן
-local_db = JsonDataManager() # חיבור לוקלי
+# Initialize components
+cloud_db = SupabaseClient()  # Cloud connection
+local_db = JsonDataManager() # Local connection
 researcher = DeepResearcher(ScraperAPI(), AIAgent(), local_db)
 
-# הרצת הטסט
+# Run the test
 company = "dell"
 url = "https://www.dell.com/en-us"
 
@@ -17,7 +17,7 @@ print(f"🚀 Starting Test for {company}...")
 result = researcher.run_research(url, company)
 
 if "error" not in result:
-    # שמירה לענן ישירות מהקוד
+    # Save to cloud directly from code
     cloud_db.save_analysis(company, url, result)
     print("✅ Test Completed: Data is in the Cloud!")
 else:

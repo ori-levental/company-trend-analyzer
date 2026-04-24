@@ -11,11 +11,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from dotenv import load_dotenv
 
-# --- אימפורטים לתשתיות נתונים ---
+# --- Imports for data infrastructure ---
 from ScraperEngine.database_api import MongoDatabaseClient
 from data_manager.JsonDataManager import JsonDataManager
 
-# --- אימפורט השירותים ---
+# --- Service imports ---
 from ScraperEngine.ScraperService import ScraperService
 from ScraperEngine.factory import AnalyzerFactory
 
@@ -34,15 +34,15 @@ app.add_middleware(
 #          Setup & Initialization
 # ==========================================
 
-# 1. ניהול מידע (DBs)
+# 1. Data management (DBs)
 local_db = JsonDataManager()
 cloud_db = MongoDatabaseClient()
 
-# 2. אתחול הצייד (Scraper)
+# 2. Initialize the scraper
 scraper_service = ScraperService(data_manager=local_db)
 
-# 3. אתחול האנליסט (Analyst)
-# משתמש במפתח _API_KEY כפי שמופיע בקוד שלך
+# 3. Initialize the analyst
+# Using the API key from environment
 gemini_key = os.getenv("ori_api_key")
 analyst_engine = AnalyzerFactory.create_analyzer("gemini", gemini_key or "")
 
@@ -74,14 +74,14 @@ class DeepCompareRequest(BaseModel):
 
 def build_archive_url(original_url: str, target_date_str: str) -> str:
     """
-    בונה לינק לארכיון בצורה פשוטה על ידי שרשור מחרוזות.
-    שימוש ב-id_ מבטיח קבלת HTML נקי ללא ה-Toolbar של Wayback.
+    Builds an archive link by constructing the URL string.
+    Using id_ ensures clean HTML without Wayback's toolbar.
     """
     try:
         dt = datetime.strptime(target_date_str, "%Y-%m-%d")
         timestamp = dt.strftime("%Y%m%d000000")
     except:
-        # ברירת מחדל למקרה של תאריך לא תקין
+        # Default fallback for invalid date
         timestamp = "20240101000000"
 
     archive_url = f"https://web.archive.org/web/{timestamp}id_/{original_url}"
@@ -91,8 +91,8 @@ def build_archive_url(original_url: str, target_date_str: str) -> str:
 
 def extract_date(url: str):
     """
-    מחלץ את התאריך המדויק מכתובת הארכיון (Wayback Timestamp).
-    אם מדובר בלינק רגיל, מחזיר את הזמן הנוכחי בפורמט ISO.
+    Extracts the precise date from an archive URL (Wayback Timestamp).
+    For regular links, returns the current time in ISO format.
     """
     pattern = r"/web/(\d{14})"
     match = re.search(pattern, url)
@@ -110,7 +110,7 @@ def extract_date(url: str):
 #          Endpoints
 # ==========================================
 
-# --- Endpoint 1: הצייד הבודד (סריקה רגילה) ---
+# --- Endpoint 1: Single scraper (standard scan) ---
 @app.post("/analyze")
 async def analyze_company(request: AnalysisRequest):
     try:
@@ -119,7 +119,7 @@ async def analyze_company(request: AnalysisRequest):
         if "error" in result:
             raise HTTPException(status_code=400, detail=result["error"])
 
-        # חילוץ תאריך מהכתובת הסופית שהצייד הגיע אליה עבור דיוק מרבי
+        # Extract date from final URL for maximum precision
         effective_url = result.get('url', request.url)
 
         snapshot = {
@@ -139,7 +139,7 @@ async def analyze_company(request: AnalysisRequest):
         raise HTTPException(status_code=500, detail=str(e))
 
 
-# --- Endpoint 2: האנליסט (השוואה ידנית מהיסטוריה) ---
+# --- Endpoint 2: Analyst (manual comparison from history) ---
 @app.post("/compare")
 async def compare_analyses(request: CompareRequest):
     try:
@@ -155,18 +155,18 @@ async def compare_analyses(request: CompareRequest):
         raise HTTPException(status_code=500, detail=str(e))
 
 
-# --- Endpoint 3: מכונת הזמן (סריקה מקבילית כפולה) ---
+# --- Endpoint 3: Time machine (parallel dual scan) ---
 @app.post("/analyze-compare")
 async def analyze_and_compare(request: DeepCompareRequest):
     try:
         print(f"🚀 Starting Parallel Deep Comparison for {request.company_name}...")
 
-        # 1. הכנת כתובות ה-URL
+        # 1. Prepare URLs
         live_url = request.url
         requested_archive_url = build_archive_url(request.url, request.target_date)
 
-        # 2. יצירת משימות להרצה מקבילית (Threads)
-        # שניהם משתמשים ב-mode="selenium" כי הכתובות מוכנות
+        # 2. Create tasks for parallel execution (Threads)
+        # Both use mode="selenium" because URLs are prepared
         task_live = asyncio.to_thread(
             scraper_service.execute_research,
             url=live_url,
@@ -183,17 +183,17 @@ async def analyze_and_compare(request: DeepCompareRequest):
             days_ago=0
         )
 
-        # 3. הרצה בו-זמנית של שני הדפדפנים
+        # 3. Run both browsers in parallel
         print("⏳ Running browsers in parallel...")
         result_live, result_archive = await asyncio.gather(task_live, task_archive)
 
-        # 4. חילוץ כתובות אפקטיביות לאחר Redirects
+        # 4. Extract effective URLs after redirects
         effective_archive_url = result_archive.get('url', requested_archive_url)
         effective_live_url = result_live.get('url', live_url)
 
-        # 5. שמירה לדאטה בייס עם תאריכים מדויקים המבוססים על תוצאות הסריקה בפועל
+        # 5. Save to database with precise dates based on actual scan results
 
-        # שמירת סריקת ה-Live
+        # Save live scan
         cloud_db.collection.insert_one({
             "name": request.company_name,
             "url": effective_live_url,
@@ -202,7 +202,7 @@ async def analyze_and_compare(request: DeepCompareRequest):
             "type": "live_scan_parallel"
         })
 
-        # שמירת סריקת הארכיון עם התאריך האמיתי שחולץ מהארכיון
+        # Save archive scan with extracted timestamp
         cloud_db.collection.insert_one({
             "name": request.company_name,
             "url": effective_archive_url,
@@ -211,7 +211,7 @@ async def analyze_and_compare(request: DeepCompareRequest):
             "type": "archive_scan_parallel"
         })
 
-        # 6. השוואת AI בין התוצאות
+        # 6. AI comparison between results
         print("⚖️ AI Analyst comparing results...")
         comparison_result = analyst_engine.analyze(
             old_text=json.dumps(result_archive, ensure_ascii=False),
@@ -233,7 +233,7 @@ async def analyze_and_compare(request: DeepCompareRequest):
         raise HTTPException(status_code=500, detail=str(e))
 
 
-# --- Endpoints לניהול מידע ---
+# --- Data management endpoints ---
 @app.get("/companies")
 async def get_all_companies():
     try:

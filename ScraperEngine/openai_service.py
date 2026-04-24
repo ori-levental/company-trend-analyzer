@@ -28,7 +28,7 @@ class OpenAIAnalyzer(BaseAnalyzer):
             return AnalysisResult(
                 score=data.get("score", 0),
                 confidence_score=data.get("confidence_score", 0),
-                bottom_line=data.get("bottom_line", "לא התקבל סיכום"),
+                bottom_line=data.get("bottom_line", "No summary available"),
                 executive_summary=data.get("executive_summary", "No summary")
             )
 

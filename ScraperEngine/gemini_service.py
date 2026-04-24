@@ -14,11 +14,11 @@ class GeminiAnalyzer(BaseAnalyzer):
         )
 
     def _call_api_with_retry(self, prompt: str, retries: int = 3):
-        """שליחה מוגנת עם השהייה למניעת חסימות"""
+        """Protected request sending with cooldown to prevent blocking"""
         for attempt in range(retries):
             try:
                 response = self.model.generate_content(prompt)
-                # השהייה של 15 שניות בין ניתוחי השוואה
+                # 15 second cooldown between comparison analyses
                 print("✅ Analyst comparison complete. Cooling down for 15s...")
                 time.sleep(15)
                 return response
@@ -33,7 +33,7 @@ class GeminiAnalyzer(BaseAnalyzer):
 
     def analyze(self, old_text: str, new_text: str, context_label: str = "Standard Update Check") -> AnalysisResult:
         try:
-            # בניית הפרומפט באמצעות ה-PromptManager של האנליסט
+            # Build prompt using PromptManager
             user_msg = PromptManager.build_user_message(old_text, new_text, context_label)
             full_prompt = f"{PromptManager.SYSTEM_PROMPT}\n\n{user_msg}"
 
@@ -44,9 +44,9 @@ class GeminiAnalyzer(BaseAnalyzer):
             return AnalysisResult(
                 score=data.get("score", 0),
                 confidence_score=data.get("confidence_score", 0),
-                bottom_line=data.get("bottom_line", "לא התקבל סיכום"),
+                bottom_line=data.get("bottom_line", "No summary available"),
                 executive_summary=data.get("executive_summary", "No summary")
             )
         except Exception as e:
             print(f"Gemini Analyst Error: {e}")
-            return AnalysisResult(0, 0, "שגיאה בניתוח", str(e))
+            return AnalysisResult(0, 0, "Analysis error", str(e))
