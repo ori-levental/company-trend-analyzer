@@ -4,14 +4,15 @@ from bs4 import BeautifulSoup
 
 
 class HtmlCleaner:
-    # גודל מקסימלי לניתוח (2MB) - מונע תקיעות באתרים עמוסים
+    # Max parsing size (2MB) to prevent freezing on heavy sites
     MAX_HTML_SIZE = 2 * 1024 * 1024
 
     @staticmethod
     def clean(html: str) -> str:
-        if not html: return ""
+        if not html:
+            return ""
 
-        # 1. הגנה מפני HTML מפלצתי
+        # Safeguard against excessively large HTML
         if len(html) > HtmlCleaner.MAX_HTML_SIZE:
             print(f"⚠️ HTML too large ({len(html)} bytes). Truncating to 2MB to prevent freeze.")
             html = html[:HtmlCleaner.MAX_HTML_SIZE]
@@ -19,16 +20,16 @@ class HtmlCleaner:
         try:
             soup = BeautifulSoup(html, 'html.parser')
 
-            # חילוץ מטא-דאטה חשוב ל-AI
+            # Extract essential metadata
             title = soup.title.string.strip() if soup.title else "No Title"
 
-            # הסרת אלמנטים לא רלוונטיים לניתוח תוכן
+            # Remove non-content elements to reduce token usage
             for tag in soup(["script", "style", "footer", "nav", "header", "meta", "noscript", "svg", "iframe"]):
                 tag.decompose()
 
             text = soup.get_text(separator=' ')
 
-            # אופטימיזציה של טקסט (הסרת רווחים כפולים ושורות ריקות לחיסכון בטוקנים)
+            # Optimize text: remove extra spaces and empty lines
             lines = [line.strip() for line in text.splitlines() if line.strip()]
             clean_content = '\n'.join(lines)
 
@@ -38,9 +39,9 @@ class HtmlCleaner:
             return "Error cleaning text"
 
     def extract_links(self, raw_html: str, base_url: str) -> list:
-        if not raw_html: return []
+        if not raw_html:
+            return []
 
-        # הגנה גם כאן
         if len(raw_html) > self.MAX_HTML_SIZE:
             raw_html = raw_html[:self.MAX_HTML_SIZE]
 
@@ -50,13 +51,15 @@ class HtmlCleaner:
             for a_tag in soup.find_all('a', href=True):
                 href = a_tag['href']
                 try:
-                    # הפיכת לינקים יחסיים למלאים
+                    # Convert relative URLs to absolute
                     full_url = urljoin(base_url, href)
-                    # הסרת "עוגנים" (שאריות של # בתוך הדף)
+                    # Remove URL anchors
                     full_url = full_url.split('#')[0]
                     links.append(full_url)
-                except:
+                except Exception:
                     continue
-            return list(set(links))  # הסרת כפילויות
+
+            # Return unique links only
+            return list(set(links))
         except Exception:
             return []

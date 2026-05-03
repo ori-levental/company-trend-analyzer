@@ -10,7 +10,7 @@ class JsonDataManager:
             os.makedirs(self.storage_path)
 
     def save_snapshot(self, company_name, clean_text, source_url, tag=""):
-        """שמירה לוקלית כקובץ JSON"""
+        """Save locally as a JSON file"""
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         filename = f"{company_name}_{tag}_{timestamp}.json".replace(" ", "_")
         filepath = os.path.join(self.storage_path, filename)
@@ -27,20 +27,19 @@ class JsonDataManager:
         return filepath
 
     def get_all_local_files(self):
-        """מחזירה רשימה של כל קבצי הניתוח המקומיים"""
+        """Returns a list of all local analysis files"""
         return [os.path.join(self.storage_path, f) for f in os.listdir(self.storage_path) if f.endswith('.json')]
 
-    # --- תוספת עבור מחיקה ---
     def delete_company_files(self, company_name: str):
-        """מחיקת כל הקבצים המקומיים הקשורים לחברה מסוימת"""
+        """Delete all local files related to a specific company"""
         if not company_name: return 0
         count = 0
         try:
-            # מנרמל את השם (רווחים לקווים תחתונים) כדי להתאים לפורמט השמירה
+            # Normalize the name (spaces to underscores) to match the save format
             safe_name = company_name.replace(" ", "_")
 
             for filename in os.listdir(self.storage_path):
-                # בדיקה אם הקובץ שייך לחברה
+                # Check if the file belongs to the target company
                 if filename.startswith(safe_name) and filename.endswith(".json"):
                     file_path = os.path.join(self.storage_path, filename)
                     os.remove(file_path)

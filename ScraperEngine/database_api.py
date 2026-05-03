@@ -3,13 +3,12 @@ from datetime import datetime
 from pymongo import MongoClient
 from pymongo.server_api import ServerApi
 from dotenv import load_dotenv
-from bson.objectid import ObjectId  # <--- הוספה לטובת מחיקה לפי ID
+from bson.objectid import ObjectId
 
 load_dotenv()
 
 class MongoDatabaseClient:
     def __init__(self):
-        # וודא שהגדרת MONGODB_URI ב-.env
         self.uri = os.getenv("MONGODB_URI")
         if not self.uri:
             print("⚠️ MongoDB URI is missing in .env")
@@ -20,7 +19,7 @@ class MongoDatabaseClient:
             self.client = MongoClient(self.uri, server_api=ServerApi('1'))
             self.db = self.client['crescendo_db']
             self.collection = self.db['companies']
-            # בדיקת חיבור
+            # Connection test
             self.client.admin.command('ping')
             print("🍃 Successfully connected to MongoDB")
         except Exception as e:
@@ -28,7 +27,7 @@ class MongoDatabaseClient:
             self.client = None
 
     def save_analysis(self, company_name: str, url: str, data: dict):
-        """שמירה או עדכון של הניתוח (Upsert)"""
+        """Save or update the analysis (Upsert)"""
         if not self.client: return False
 
         payload = {
@@ -51,7 +50,7 @@ class MongoDatabaseClient:
             return False
 
     def fetch_all_companies(self):
-        """שליפת כל החברות מהענן"""
+        """Fetch all companies from the cloud"""
         if not self.client: return []
         try:
             return list(self.collection.find({}, {"_id": 0}))
@@ -59,9 +58,8 @@ class MongoDatabaseClient:
             print(f"❌ [MongoDB Fetch Error]: {e}")
             return []
 
-    # --- תוספת עבור מחיקה ---
     def get_snapshot(self, snapshot_id: str):
-        """שליפת מסמך בודד (כדי שנדע את שם החברה לפני המחיקה)"""
+        """Fetch a single document (to verify company name before deletion)"""
         if not self.client: return None
         try:
             return self.collection.find_one({"_id": ObjectId(snapshot_id)})
@@ -70,7 +68,7 @@ class MongoDatabaseClient:
             return None
 
     def delete_snapshot(self, snapshot_id: str):
-        """מחיקת מסמך לפי ID"""
+        """Delete a document by its ID"""
         if not self.client: return False
         try:
             result = self.collection.delete_one({"_id": ObjectId(snapshot_id)})

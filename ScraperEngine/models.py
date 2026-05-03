@@ -3,7 +3,7 @@ from typing import List, Optional, Dict, Any
 
 @dataclass
 class ScrapingResult:
-    """מודל תוצאות סריקה (היה קיים)"""
+    """Scraping result model"""
     url: str
     success: bool
     clean_text: Optional[str] = None
@@ -13,9 +13,9 @@ class ScrapingResult:
 
 @dataclass
 class AnalysisResult:
-    """מודל תוצאות ניתוח AI (החדש)"""
+    """AI Analysis result model"""
     score: int                  # Impact Score (0-100)
     confidence_score: int       # Confidence Score (0-100)
-    bottom_line: str            # שורה תחתונה
-    executive_summary: str      # סיכום מנהלים
-    raw_data: Optional[Dict[str, Any]] = None # מידע גולמי
+    bottom_line: str            # Bottom line forecast
+    executive_summary: str      # Executive Summary (Bullet points)
+    raw_data: Optional[Dict[str, Any]] = None # Raw information

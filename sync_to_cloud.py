@@ -5,15 +5,14 @@ from ScraperEngine.database_api import MongoDatabaseClient
 
 def run_bulk_sync():
     """
-    סורק את תיקיית הסנאפשוטים המקומית ומעלה הכל ל-MongoDB Cloud.
-    מטפל גם בקבצים שהם רשימה וגם בקבצים שהם אובייקט בודד.
+    Scans the local snapshots folder and uploads everything to MongoDB Cloud.
+    Handles both list-based files and single-object files.
     """
     print("🔄 Starting Bulk Sync: Local Storage -> MongoDB Cloud...")
 
-    # אתחול החיבור למונגו
+    # Initialize MongoDB connection
     db_cloud = MongoDatabaseClient()
 
-    # בדיקה שהחיבור הצליח לפני שמתחילים
     if not db_cloud.client:
         print("❌ Could not connect to MongoDB. Check your .env file and MONGODB_URI.")
         return
@@ -24,7 +23,7 @@ def run_bulk_sync():
         print(f"📁 Folder '{storage_folder}' not found. Nothing to sync.")
         return
 
-    # רשימת כל קבצי ה-JSON בתיקייה
+    # List all JSON files in the directory
     files = [f for f in os.listdir(storage_folder) if f.endswith('.json')]
 
     if not files:
@@ -43,22 +42,22 @@ def run_bulk_sync():
             if not data:
                 continue
 
-            # לוגיקה גמישה: טיפול ברשימה של סנאפשוטים או בסנאפשוט בודד
+            # Flexible logic: handle list of snapshots or a single snapshot
             if isinstance(data, list):
-                # אם זו רשימה, ניקח את האיבר האחרון (הכי מעודכן)
+                # If it's a list, take the last element (most recent)
                 latest_snapshot = data[-1]
             else:
-                # אם זה אובייקט בודד (כמו ב-GitHub ו-Monday), ניקח אותו כפי שהוא
+                # If it's a single object, use it directly
                 latest_snapshot = data
 
-            # חילוץ שם החברה מתוך שם הקובץ
-            # דוגמה: github_deep_research_2025... -> github
+            # Extract company name from filename
+            # Example: github_deep_research_2025... -> github
             raw_name = filename.split('_')[0]
             company_name = raw_name.replace('.json', '')
 
             url = latest_snapshot.get('url', 'Unknown URL')
 
-            # חילוץ תוכן הניתוח (בודק את כל המפתחות האפשריים)
+            # Extract analysis content (checks possible keys)
             analysis_data = latest_snapshot.get('analysis') or latest_snapshot.get('content')
 
             if analysis_data:

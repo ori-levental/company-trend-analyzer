@@ -1,6 +1,6 @@
 import ctypes
 import platform
-import subprocess  # <--- שינוי חשוב להשתקה
+import subprocess
 from rich.console import Console
 
 
@@ -8,8 +8,8 @@ class WindowManager:
     @staticmethod
     def setup_split_screen(driver=None):
         """
-        מסדר את המסך: דפדפן משמאל, טרמינל מימין.
-        משתיק שגיאות מערכת אם רצים בתוך PyCharm.
+        Arranges the screen: browser on the left, terminal on the right.
+        Silences system errors when running inside IDEs like PyCharm.
         """
         if platform.system() != "Windows":
             return
@@ -21,17 +21,17 @@ class WindowManager:
 
             half_width = screen_width // 2
 
-            # 1. סידור הטרמינל (ימין)
+            # 1. Arrange Terminal (Right)
             try:
                 cols = int(half_width / 9)
                 lines = int(screen_height / 18)
 
-                # השינוי: שימוש ב-subprocess כדי להשתיק את הפלט (stdout/stderr)
-                # כך השגיאה "The screen cannot be set..." לא תופיע ב-PyCharm
+                # Use subprocess to silence stdout/stderr
+                # Prevents "The screen cannot be set..." errors in PyCharm
                 cmd = f"mode con: cols={cols} lines={lines}"
                 subprocess.run(cmd, shell=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
-                # הזזה פיזית של החלון (עובד רק בחלונות חיצוניים)
+                # Physically move the window (only works on external consoles)
                 kernel32 = ctypes.windll.kernel32
                 hwnd = kernel32.GetConsoleWindow()
                 if hwnd:
@@ -39,7 +39,7 @@ class WindowManager:
             except Exception:
                 pass
 
-                # 2. סידור הדפדפן (שמאל)
+            # 2. Arrange Browser (Left)
             if driver:
                 try:
                     driver.set_window_position(0, 0)
@@ -47,7 +47,7 @@ class WindowManager:
                 except Exception:
                     pass
 
-            # הודעה יפה למשתמש
+            # Notify user
             try:
                 console = Console()
                 console.print(f"[bold green]🖥️ Split Screen Initialized[/bold green]")

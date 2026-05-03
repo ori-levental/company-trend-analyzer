@@ -16,7 +16,7 @@ class DeepResearcher:
         self.ai_agent = ai_agent
         self.data_manager = data_manager
 
-        # מילות מפתח מורחבות הכוללות חיפוש פנימי וחיצוני
+        # Extended keywords for internal and external search
         self.keywords = [
             'about', 'team', 'founders', 'who-we-are', 'our-story',
             'partners', 'impact', 'economy', 'financial', 'annual-report',
@@ -25,7 +25,7 @@ class DeepResearcher:
             'linkedin', 'crunchbase', 'techcrunch'
         ]
 
-        # רשימת דומיינים מורשים ליציאה חיצונית לצורך העשרת הניתוח
+        # Whitelisted domains for data enrichment
         self.external_whitelist = [
             'linkedin.com', 'crunchbase.com', 'techcrunch.com',
             'forbes.com', 'reuters.com', 'bloomberg.com', 'calcalist.co.il'
@@ -34,15 +34,15 @@ class DeepResearcher:
     def run_research(self, target_url, company_name="Unknown", max_sub_pages=4):
         print(f"🕵️‍♂️ Starting deep research on: {target_url}")
 
-        # חילוץ דומיין בסיס למניעת יציאה לאתרים לא רצויים
+        # Extract base domain to strictly filter outbound links
         base_domain = urlparse(target_url).netloc.replace('www.', '')
 
-        # 1. סריקת דף הבית (תמיד בדינמי כדי לחלץ לינקים בצורה מלאה)
+        # 1. Scrape homepage (force dynamic to fully extract links)
         home_res = self.scraper.scrape_url(target_url, force_dynamic=True)
         if not home_res.success:
             return {"error": "Failed to scrape homepage", "details": home_res.error_message}
 
-        # 2. סינון לינקים חכם (פנימיים + חיצוניים מורשים)
+        # 2. Smart link filtering (internal + whitelisted external)
         discovered_links = []
         for link in home_res.links:
             parsed_link = urlparse(link)
@@ -56,7 +56,7 @@ class DeepResearcher:
                     if link not in discovered_links:
                         discovered_links.append(link)
 
-        # 3. איסוף תוכן מצטבר
+        # 3. Accumulate scraped content
         target_queue = discovered_links[:max_sub_pages]
         print(f"📍 Selected {len(target_queue)} high-value targets: {target_queue}")
 
@@ -65,23 +65,22 @@ class DeepResearcher:
         for url in target_queue:
             print(f"📖 Scraping: {url}")
 
-            # בדיקה אם הדף חיצוני - אם כן, נשתמש בסלניום לעקיפת חסימות
+            # Use dynamic rendering for external pages to bypass blocks
             is_ext = base_domain not in urlparse(url).netloc
             res = self.scraper.scrape_url(url, force_dynamic=is_ext)
 
             if res.success:
                 cumulative_text += f"\nSOURCE: {url}\n{res.clean_text[:7000]}\n"
-            time.sleep(2)  # מניעת חסימת IP
+            time.sleep(2)  # Cooldown to prevent IP blocking
 
-        # 4. ניתוח AI סופי באמצעות ה-Agent
+        # 4. Final AI synthesis
         print("🧠 Synthesizing final data with AI...")
         prompt = self._build_prompt(cumulative_text)
 
-        # שימוש ב-AIAgent לחילוץ JSON נקי
         final_data = self.ai_agent.ask(prompt)
 
         if final_data:
-            # שמירה מקומית (ללא שינוי לוגיקת האחסון שלך)
+            # Save locally
             self.data_manager.save_snapshot(
                 company_name=company_name,
                 clean_text=json.dumps(final_data, indent=4, ensure_ascii=False),
