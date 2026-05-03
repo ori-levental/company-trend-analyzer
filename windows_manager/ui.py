@@ -14,7 +14,7 @@ from data_manager.JsonDataManager import JsonDataManager
 
 # --- Page Config ---
 st.set_page_config(
-    page_title="Crescendo | Strategic AI",
+    page_title="SignalCap | Strategic AI",
     page_icon="📈",
     layout="wide"
 )
@@ -81,7 +81,7 @@ researcher = DeepResearcher(
 # UI Content
 # ==============================================
 
-st.title("🎹 Crescendo Strategic Researcher")
+st.title("🎹 SignalCap Strategic Researcher")
 st.markdown("Automated market intelligence and strategic analysis engine.")
 
 tab_search, tab_dashboard, tab_archive, tab_settings = st.tabs([
@@ -172,7 +172,7 @@ with tab_settings:
 # --- Sidebar ---
 with st.sidebar:
     st.image(os.path.join(os.path.dirname(os.path.dirname(__file__)), 'logo.jpeg'), width=150)
-    st.title("Crescendo v2.5")
+    st.title("SignalCap v2.5")
     st.markdown("---")
     st.write("Logged in as: **Analyst**")
     st.write(f"System Time: {datetime.now().strftime('%H:%M')}")

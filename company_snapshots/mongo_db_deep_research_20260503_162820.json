@@ -1,0 +1,13 @@
+{
+    "company": "mongo db",
+    "url": "https://cloud.mongodb.com/",
+    "date": "2026-05-03T16:28:20.404238",
+    "analysis": {
+        "founders": "Not mentioned in provided text.",
+        "economic_value": "Offers a commercial product (ATLAS, indicated by ATLAS50 discount) through a cloud platform (cloud.mongodb.com), suggesting a subscription-based or usage-based revenue model. Specific funding or revenue figures are not provided.",
+        "team_size": "Not mentioned in provided text.",
+        "business_model": "Provides cloud database services (MongoDB Atlas) to developers and enterprises. Monetizes through sales/subscriptions of these services, indicated by the 'ATLAS50' discount. Additionally, fosters community and expertise through events ('MongoDB.local events') to engage users and promote its ecosystem.",
+        "strategic_pivot": "The emphasis on connecting with 'AI innovators' and providing skills for 'a new generation of users' suggests a strategic focus on modern application development, potentially leveraging AI and catering to evolving technological demands, rather than a fundamental pivot of their core database offering.",
+        "market_perception": "Perceived as a professional, developer-focused cloud database service provider (cloud.mongodb.com) that integrates with standard developer authentication methods (Google, GitHub). Positions itself as a key player in the tech ecosystem by hosting events that connect users with MongoDB experts, AI innovators, and tech leaders."
+    }
+}
