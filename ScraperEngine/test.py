@@ -1,12 +1,12 @@
 from ScraperEngine.ScraperAPI import ScraperAPI
 from ScraperEngine.ai_agent import AIAgent
 from ScraperEngine.deep_researcher import DeepResearcher
-from ScraperEngine.database_api import SupabaseClient
+from ScraperEngine.database_api import MongoDatabaseClient
 from data_manager.JsonDataManager import JsonDataManager
 
 # Initialize components
-cloud_db = SupabaseClient()  # Cloud connection
-local_db = JsonDataManager() # Local connection
+cloud_db = MongoDatabaseClient()  # Updated to MongoDB
+local_db = JsonDataManager()      # Local connection
 researcher = DeepResearcher(ScraperAPI(), AIAgent(), local_db)
 
 # Run the test
