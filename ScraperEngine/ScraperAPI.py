@@ -14,15 +14,16 @@ class ScraperAPI:
         strategy = ScraperFactory.get_scraper(mode=final_mode, days_ago=days_ago)
 
         try:
-            # 1. שליפה
+            # 1. Fetch raw data
             raw_html, effective_url = strategy.fetch(url)
 
-            # 2. ניקוי המידע (כולל חילוץ כותרות ושיפור טקסט)
+            # 2. Clean data (extract headers and optimize text)
             text = self.cleaner.clean(raw_html)
 
-            # 3. חילוץ לינקים
+            # 3. Extract links
             links = self.cleaner.extract_links(raw_html, effective_url)
             print(links)
+
             return ScrapingResult(
                 url=effective_url,
                 success=True,
@@ -34,9 +35,9 @@ class ScraperAPI:
             print(e)
             return ScrapingResult(url=url, success=False, error_message=str(e))
         finally:
-            # שחרור זיכרון: מוודא שהדפדפן נסגר בכל מקרה
+            # Memory cleanup: Ensure the browser is always closed
             if hasattr(strategy, 'driver') and strategy.driver:
                 try:
                     strategy.driver.quit()
-                except:
+                except Exception:
                     pass
