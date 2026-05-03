@@ -1,5 +1,3 @@
-# main.py
-
 import os
 import re
 import asyncio
@@ -25,15 +23,17 @@ app = FastAPI()
 # The explicit URL of your frontend UI.
 # Localhost for dev, add your real domain for prod.
 ORIGINS = [
-    "http://localhost:5173", # Vite default port
-    "http://localhost:3000", # React default port
+    "http://localhost:8080",
+    "http://localhost:5173",
+    "http://localhost:3000",
+    "http://127.0.0.1:8080"
 ]
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=ORIGINS,
     allow_credentials=True,
-    allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
+    allow_methods=["*"],
     allow_headers=["*"],
 )
 
