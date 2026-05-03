@@ -9,7 +9,7 @@ Frontend Repo: https://github.com/ori-levental/company-trend-analyzer-ui
 ## Overview
 **Track how any company pivoted its strategy over time in seconds.**
 
-Crescendo analyzes how companies evolve their messaging by comparing live websites with historical Wayback Machine snapshots. Built as a Hackathon MVP, the project focuses heavily on backend orchestration—running parallel web scraping tasks and processing the extracted text through Large Language Models (LLMs) to identify strategic shifts. 
+SignalCup analyzes how companies evolve their messaging by comparing live websites with historical Wayback Machine snapshots. Built as a Hackathon MVP, the project focuses heavily on backend orchestration—running parallel web scraping tasks and processing the extracted text through Large Language Models (LLMs) to identify strategic shifts. 
 
 The frontend UI was rapidly prototyped using [Lovable](https://lovable.dev) to keep development strictly focused on the data extraction and AI integration logic.
 
@@ -97,7 +97,7 @@ Given the time constraints of the hackathon, the current MVP focuses on textual 
 
 1. Clone the repository:
    ```sh
-   git clone [https://github.com/ori-levental/Crescendo.git](https://github.com/ori-levental/Crescendo.git)
+   git clone [https://github.com/ori-levental/company-trend-analyzer.git](https://github.com/ori-levental/company-trend-analyzer.git)
    ```
 
 **Backend:**
@@ -111,8 +111,7 @@ Given the time constraints of the hackathon, the current MVP focuses on textual 
    ```env
    MONGODB_URI=mongodb+srv://...
    GEMINI_API_KEY=your_gemini_key    # Or OPENAI_API_KEY
-   
-```
+   ```
 3. Install dependencies and start the server:
    ```sh
    pip install -r requirements.txt
@@ -137,7 +136,6 @@ This project is licensed under the MIT License.
 ## Author & Contact
 **Ori Levental**
 * LinkedIn: [linkedin.com/in/ori-levental](https://www.linkedin.com/in/ori-levental)
-* Email: [orilevental@gmail.com](mailto:orilevental@gmail.com)
 * GitHub: [@ori-levental](https://github.com/ori-levental)
 
 **Daniel Bar**
