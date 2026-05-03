@@ -22,13 +22,21 @@ from ScraperEngine.factory import AnalyzerFactory
 load_dotenv()
 app = FastAPI()
 
+# The explicit URL of your frontend UI.
+# Localhost for dev, add your real domain for prod.
+ORIGINS = [
+    "http://localhost:5173", # Vite default port
+    "http://localhost:3000", # React default port
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=ORIGINS,
     allow_credentials=True,
-    allow_methods=["*"],
+    allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
     allow_headers=["*"],
 )
+
 
 # ==========================================
 #          Setup & Initialization
@@ -43,7 +51,7 @@ scraper_service = ScraperService(data_manager=local_db)
 
 # 3. Initialize the analyst
 # Using the API key from environment
-gemini_key = os.getenv("ori_api_key")
+gemini_key = os.getenv("GEMINI_API_KEY")
 analyst_engine = AnalyzerFactory.create_analyzer("gemini", gemini_key or "")
 
 
