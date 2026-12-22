@@ -15,6 +15,18 @@ The frontend UI was rapidly prototyped using [Lovable](https://lovable.dev) to k
 
 ---
 
+## What I built
+
+I focused on the backend: FastAPI workflows that connect website scraping, AI comparisons, and MongoDB persistence. The historical comparison route runs the live and Wayback scans concurrently.
+
+- [API routes and request models](https://github.com/ori-levental/company-trend-analyzer/blob/main/main.py)
+- [Scraper and analysis services](https://github.com/ori-levental/company-trend-analyzer/tree/main/ScraperEngine)
+- Representative changes: [CORS configuration](https://github.com/ori-levental/company-trend-analyzer/commit/316d7e6), [dependency list](https://github.com/ori-levental/company-trend-analyzer/commit/f7c951a), [API documentation](https://github.com/ori-levental/company-trend-analyzer/commit/0be4b5b)
+
+This was a team project. The [separate UI repository](https://github.com/ori-levental/company-trend-analyzer-ui) was prototyped with Lovable.
+
+---
+
 ## Core Functionality
 1. **Historical Data Retrieval:** The system constructs URLs for the Internet Archive's Wayback Machine (using the `id_` flag to fetch raw HTML) to retrieve past versions of a target company's website.
 2. **Parallel Scraping:** Using `asyncio.to_thread`, the backend runs two headless Selenium instances concurrently to scrape the live website and the historical archive simultaneously.
@@ -38,29 +50,38 @@ The project is structured as a decoupled Client-Server application.
 
 ---
 
-## API Usage Example
-To demonstrate the backend capabilities, here is a standard interaction showing a real-world pivot analysis:
+## API
 
-**Request:** `POST /api/analyze`
+The API is served on port `8002` by default. The routes currently implemented are:
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `POST` | `/analyze` | Scrape a company's current website and save the snapshot |
+| `POST` | `/compare` | Compare two supplied texts with the configured analyzer |
+| `POST` | `/analyze-compare` | Scrape the live site and a Wayback snapshot, then compare them |
+| `GET` | `/companies` | List saved snapshots |
+| `GET` | `/companies/{name}` | List snapshots for a company |
+| `DELETE` | `/companies/{snapshot_id}` | Delete a saved snapshot |
+
+Example request body for a historical comparison:
+
 ```json
 {
-  "url": "[https://stripe.com](https://stripe.com)",
-  "target_year": "2011"
+  "company_name": "Stripe",
+  "url": "https://stripe.com",
+  "target_date": "2011-10-15"
 }
 ```
 
-**Response:**
-```json
-{
-  "status": "success",
-  "data": {
-    "url_analyzed": "[https://stripe.com](https://stripe.com)",
-    "historical_timestamp": "20111015120000",
-    "analysis_summary": "In 2011, Stripe strictly positioned itself as a simple 'payments API for developers'. The current live site indicates a massive pivot to a comprehensive 'financial infrastructure platform for the internet', expanding its target audience from sole developers to enterprise CFOs and global businesses.",
-    "tokens_used": 845
-  }
-}
+Send it to `POST /analyze-compare`:
+
+```sh
+curl -X POST http://localhost:8002/analyze-compare \
+  -H "Content-Type: application/json" \
+  -d '{"company_name":"Stripe","url":"https://stripe.com","target_date":"2011-10-15"}'
 ```
+
+The response contains `live_data`, `archive_data`, and the analyzer's `comparison`. Interactive API documentation is available at `http://localhost:8002/docs`.
 
 ---
 
@@ -89,44 +110,38 @@ Given the time constraints of the hackathon, the current MVP focuses on textual 
 ## Getting Started
 
 ### Prerequisites
-* Node.js & Python 3.9+
-* MongoDB Atlas Cluster (or local instance)
-* Google Gemini or OpenAI API Key
+* Python 3.9+
+* A reachable MongoDB instance
+* A Google Gemini API key for AI comparisons
 
 ### Installation & Setup
 
-1. Clone the repository:
+1. Clone the backend repository and enter its root:
    ```sh
-   git clone [https://github.com/ori-levental/company-trend-analyzer.git](https://github.com/ori-levental/company-trend-analyzer.git)
+   git clone https://github.com/ori-levental/company-trend-analyzer.git
+   cd company-trend-analyzer
    ```
 
-**Backend:**
-2. Navigate to the backend directory, create a virtual environment, and set up variables:
+2. Create and activate a virtual environment:
    ```sh
-   cd backend
-   python -m venv venv
-   source venv/bin/activate  # On Windows use: venv\Scripts\activate
+   python -m venv .venv
+   source .venv/bin/activate
    ```
-   Create a `.env` file:
-   ```env
-   MONGODB_URI=mongodb+srv://...
-   GEMINI_API_KEY=your_gemini_key    # Or OPENAI_API_KEY
-   ```
-3. Install dependencies and start the server:
+   On Windows, activate it with `.venv\Scripts\activate`.
+
+3. Install dependencies and configure environment variables:
    ```sh
    pip install -r requirements.txt
-   uvicorn main:app --reload
+   cp .env.example .env
    ```
-   *Once running, navigate to `http://localhost:8000/docs` to explore and test the API endpoints via the interactive Swagger UI.*
+   Set `MONGODB_URI` and `GEMINI_API_KEY` in `.env`.
 
-**Frontend:**
-4. Start the frontend development server:
+4. Start the API:
    ```sh
-   cd frontend
-   npm install
-   npm run dev
+   uvicorn main:app --reload --port 8002
    ```
-   *Open your browser and navigate to `http://localhost:5173` to view the dashboard.*
+
+5. To run the UI, follow the instructions in the [frontend repository](https://github.com/ori-levental/company-trend-analyzer-ui). Configure it to use `http://localhost:8002`.
 
 ---
 
