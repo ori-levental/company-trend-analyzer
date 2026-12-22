@@ -1,4 +1,4 @@
-# SignalCup — Backend
+# SignalCup – Backend API
 
 ![Hackathon Project](https://img.shields.io/badge/Project-Hackathon_MVP-FF6B6B?style=flat)
 ![FastAPI](https://img.shields.io/badge/Backend-FastAPI-009688?style=flat&logo=fastapi)
